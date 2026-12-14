@@ -44,3 +44,4 @@ Un ticket guarda estos campos: identificador, cliente, nombre, contacto, categor
 ## Preguntas abiertas
 
 Ninguna.
+
