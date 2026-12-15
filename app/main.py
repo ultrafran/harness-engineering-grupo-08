@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from .db import buscar, conectar, inicializar, publico
+from .reportes import resumen
 from .sla import periodico, revisar
 
 Texto = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00]*[^\s\x00][^\x00]*$")]
@@ -140,3 +141,8 @@ def escalar(ticket_id: UUID):
 @app.post("/sla/revisar")
 def revisar_sla():
     return {"actualizados": revisar()}
+
+
+@app.get("/reportes")
+def reportes():
+    return resumen()
