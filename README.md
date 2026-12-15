@@ -1,7 +1,54 @@
 # Mesa de Ayuda
 
-Una API para gestionar tickets de soporte con SLA y escalamiento. Este repo arranca vacío: lo
-construimos entre todos, de a una fase por vez, trabajando con un agente de código.
+API del grupo 8 para gestionar tickets de soporte con SLA y escalamiento. Las siete historias se desarrollaron en ramas locales encadenadas. La rama acumulada es `grupo08/entrega`.
+
+## Ejecutar la aplicación
+
+Con Docker Compose desde la raíz del repo, usar `docker compose up --build -d api` y abrir [Swagger](http://127.0.0.1:8000/docs). Se puede cambiar API_PORT en el entorno. La base no publica puertos y conserva el volumen datos. Para detener la aplicación, usar `docker compose down`. El ejemplo usa credenciales ficticias locales y carece de autenticación. Mantenerlo en localhost.
+
+| Método y ruta | Entrada y resultado |
+|---|---|
+| POST /tickets | Cuerpo del ejemplo. Devuelve el ticket creado y sus plazos. |
+| GET /tickets | Filtros opcionales estado, prioridad y cliente por coincidencia exacta. |
+| GET /tickets/{id} | Detalle con historial de respuestas y vencimientos. |
+| PUT /tickets/{id}/asignacion | `{"responsable":"Soporte A"}` |
+| POST /tickets/{id}/respuestas | `{"texto":"Estamos revisando"}`. Requiere asignación. |
+| POST /tickets/{id}/escalar | Sube un nivel hasta el máximo de 3. |
+| POST /tickets/{id}/cerrar | Finaliza el caso y elimina nombre y contacto. |
+| POST /sla/revisar | Adelanta la revisión automática de tickets abiertos, programada cada minuto. |
+| GET /reportes | Abiertos por nivel y cumplimiento global de cada reloj. |
+
+```json
+{
+  "cliente": "ACME",
+  "nombre": "Ana Sintética",
+  "contacto": "demo@example.test",
+  "categoria": "red",
+  "prioridad": "alta",
+  "descripcion": "Sin acceso al entorno de prueba"
+}
+```
+
+## Verificar el proyecto
+
+```sh
+docker compose run --build --rm tests
+docker compose --profile test stop testdb
+```
+
+La suite usa la base efímera mesa_test y trunca sus tickets. No conectarla a una base con datos de uso. Para las herramientas locales se necesita Git y un entorno virtual Python 3.12 con las dependencias de desarrollo.
+
+```sh
+python -m pip install -r requirements-dev.txt
+python gates/trazabilidad.py
+python evals/eval_spec.py
+python -m pytest -q gates/tests evals/tests .cursor/hooks/tests .cursor/skills/cerrar-fase/tests
+ruff check --select E,F,W --ignore E501 app tests gates evals .cursor
+```
+
+[Acuerdos](constitution.md) · [Backlog](specs/backlog.md) · [Caso de entrega](docs/caso-sdd.md) · [Checklist](docs/checklist-harness-seguro.md) · [Origen y supuestos](docs/origen.md)
+
+El material de la cursada que sigue describe el punto de partida y cómo instalar los kits en un fork vacío. Esta rama ya incorpora las adaptaciones del grupo.
 
 ## Input de los stakeholders
 

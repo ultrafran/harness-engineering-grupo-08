@@ -9,8 +9,7 @@ disable-model-invocation: true
 Lleva una fase terminada hasta el PR. **No mergea**: el merge lo hace una persona del grupo después
 de revisar.
 
-> Ajustar al repo del grupo: el comando y la carpeta de tests van en `COMANDO_TESTS` y
-> `CARPETA_TESTS`, al principio de `verificar_cierre.py` (con Docker, ahí va el comando del compose).
+> Requiere Python con las dependencias de desarrollo y acceso exclusivo a una base de pruebas PostgreSQL llamada mesa_test mediante PGDATABASE, PGHOST, PGUSER y PGPASSWORD. Los tests limpian esa base. Para pruebas aisladas sin modificar el backlog, usar Docker Compose como indica el README.
 
 ## Pasos
 
@@ -35,7 +34,7 @@ de revisar.
      replanear o escalar);
    - qué tiene que mirar quien revisa.
 
-   El PR va **contra el main del fork**, no contra el repo de la cursada. Con `gh` disponible, sacar
+   Preparar un borrador local. Publicar solo con autorización explícita. El PR va **contra el main del fork**, no contra el repo de la cursada. Con `gh` disponible, sacar
    el fork de `git remote get-url origin` y usar
    `gh pr create --repo <usuario>/<fork> --base main --title "MDA-n: <título>" --body-file <archivo>`.
    Sin `--repo`, con un remoto `upstream`, `gh` puede apuntar al repo de la cursada. Si no hay `gh`,
