@@ -78,3 +78,24 @@ def test_r13_privacidad(api, crear, datos, caplog):
     assert "ticket creado" in caplog.text
     for campo in ["nombre", "contacto"]:
         assert datos[campo] not in caplog.text + error.text
+
+
+def test_r2_cliente_no_puede_imponer_estado(api, datos):
+    r = api.post("/tickets", json=datos | {"estado": "cerrado"})
+    assert r.status_code == 422
+    assert api.get("/tickets").json() == []
+
+
+def test_r8_formato_invalido(api):
+    assert api.get("/tickets/id-invalido").status_code == 422
+
+
+def test_r9_desempate_por_orden_de_alta(api, crear):
+    from app.db import conectar
+
+    primero, segundo = crear(), crear()
+    with conectar() as db:
+        db.execute("UPDATE tickets SET creado = statement_timestamp()")
+    listado = api.get("/tickets").json()
+    assert listado[0]["creado"] == listado[1]["creado"]
+    assert [t["id"] for t in listado] == [segundo["id"], primero["id"]]

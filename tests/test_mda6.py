@@ -99,3 +99,22 @@ def test_reloj_reintenta(monkeypatch, api, ruta):
     monkeypatch.setattr(sla, "revisar", intermitente)
     asyncio.run(simular())
     assert api.get(ruta).json()["nivel"] == 2
+
+
+def test_r5_flujo_completo_desde_api(api, ruta):
+    """El reloj se prepara en la base aislada. Todo el flujo de negocio pasa por HTTP."""
+    vencido(ruta, 5)
+    assert api.post("/sla/revisar").json() == {"actualizados": 1}
+    assert api.post("/sla/revisar").json() == {"actualizados": 0}
+    assert api.get("/reportes").json()["abiertos"] == {"1": 0, "2": 1, "3": 0}
+    assert api.put(ruta + "/asignacion", json={"responsable": "Turno B"}).status_code == 200
+    assert api.post(ruta + "/respuestas", json={"texto": "Resuelto"}).status_code == 201
+    t = api.post(ruta + "/cerrar").json()
+    assert t["nivel"] == 2 and t["estado"] == "cerrado"
+    assert t["respuesta_vencida"] and not t["resolucion_vencida"]
+    assert t["nombre"] is None and t["contacto"] is None
+    assert api.post("/sla/revisar").json() == {"actualizados": 0}
+    reporte = api.get("/reportes").json()
+    assert reporte["abiertos"] == {"1": 0, "2": 0, "3": 0}
+    assert reporte["respuesta"]["porcentaje"] == 0
+    assert reporte["resolucion"]["porcentaje"] == 100
