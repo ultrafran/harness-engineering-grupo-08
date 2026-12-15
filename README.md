@@ -29,6 +29,8 @@ Con Docker Compose desde la raíz del repo, usar `docker compose up --build -d a
 }
 ```
 
+[Orden de revisión de ramas](docs/revision.md) · [Decisiones y adopción](docs/adopcion.md) · [Plantilla reutilizable](docs/plantilla-fase.md)
+
 ## Verificar el proyecto
 
 ```sh
