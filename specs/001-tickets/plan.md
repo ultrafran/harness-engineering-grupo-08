@@ -2,6 +2,16 @@
 
 Implementar POST /tickets, GET /tickets/{id} y GET /tickets con FastAPI y psycopg. Usar UUID público y secuencia interna para orden estable. Inicializar las tablas al arrancar en una base nueva. Mantener los datos al recrear el contenedor de API. Una lista en memoria perdería información al reiniciar. La suite usa otra base aislada de la demo.
 
-## Verificación
+## Decisiones y alternativas revisadas
 
-Ejecutar tests/test_mda1.py contra PostgreSQL y después la suite completa. Ver [criterios](spec.md) y [tareas](tasks.md).
+| Criterios | Decisión y motivo |
+|---|---|
+| R1–R3 | UUID y secuencia separan identidad pública y orden. No exponer el contador interno. |
+| R4–R6 | Rechazar entradas inválidas antes de escribir. Descartar normalizar el contacto porque admite texto libre. |
+| R7–R8 | Separar UUID inválido (422) de válido ausente (404). Evitar que ambos terminen en el mismo error. |
+| R9–R12 | Usar secuencia de alta en vez de fecha sola para desempatar. Combinar filtros en la consulta para conservar la igualdad exacta. |
+| R13 | Registrar solo el identificador. Excluir el cuerpo completo para no divulgar nombre y contacto. |
+
+## Cierre y límites
+
+Ejecutar `docker compose run --build --rm tests python -m pytest -q -p no:cacheprovider tests/test_mda1.py` y luego `docker compose run --build --rm tests`. Revisar el [detalle de pruebas y dependencias](tasks.md). Exigir todos los criterios probados, cobertura de app de al menos 80 %, trazabilidad y eval aprobadas. Ver el alcance excluido en el [spec](spec.md). La revisión del PR corresponde a otra persona.

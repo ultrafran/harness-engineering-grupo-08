@@ -2,6 +2,14 @@
 
 Usar una actualización condicional atómica por lote en PostgreSQL. El predicado exige al menos una marca nueva para que la reevaluación concurrente descarte filas ya procesadas. Un proceso periódico en el servicio revisa cada minuto, con opción manual POST /sla/revisar. Para probar el límite se inyecta el instante en la función interna, nunca desde el cliente. Al cerrar se congelan los incumplimientos sin escalar un caso ya resuelto.
 
-## Verificación
+## Decisiones y alternativas revisadas
 
-Ejecutar tests/test_mda6.py contra PostgreSQL y después la suite completa. Ver [criterios](spec.md) y [tareas](tasks.md).
+| Criterios | Decisión y motivo |
+|---|---|
+| R1–R3 | Usar comparación estricta mayor que. Incluir el instante límite en la mora daría falsos incumplimientos. |
+| R4–R5 | Actualizar solo si surge al menos una marca nueva. Dos incrementos independientes podrían pasar de 1 a 3 en un mismo barrido. |
+| R6 | Calcular las marcas al cerrar. Delegarlo al proceso periódico perdería los casos resueltos entre revisiones. |
+
+## Cierre y límites
+
+Ejecutar `docker compose run --build --rm tests python -m pytest -q -p no:cacheprovider tests/test_mda6.py` y luego `docker compose run --build --rm tests`. Revisar el [detalle de pruebas y dependencias](tasks.md). Exigir todos los criterios probados, cobertura de app de al menos 80 %, trazabilidad y eval aprobadas. Ver el alcance excluido en el [spec](spec.md). La revisión del PR corresponde a otra persona.
