@@ -115,3 +115,14 @@ def cerrar(ticket_id: UUID):
             """UPDATE tickets SET estado = 'cerrado', cerrado = statement_timestamp(),
                nombre = NULL, contacto = NULL WHERE id = %s RETURNING *""", (ticket_id,),
         ).fetchone())
+
+
+@app.post("/tickets/{ticket_id}/escalar")
+def escalar(ticket_id: UUID):
+    with conectar() as db:
+        ticket = buscar(db, ticket_id, bloquear=True)
+        if ticket["nivel"] == 3:
+            raise HTTPException(409, "Nivel máximo alcanzado")
+        return publico(db.execute(
+            "UPDATE tickets SET nivel = nivel + 1 WHERE id = %s RETURNING *", (ticket_id,),
+        ).fetchone())
