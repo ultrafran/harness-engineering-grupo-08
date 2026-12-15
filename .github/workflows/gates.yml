@@ -51,10 +51,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements-dev.txt
-      - run: ruff check --select E,F,W --ignore E501 app tests gates evals .cursor
+      - name: Herramientas de verificación del kit
+        run: python -m pip install 'pytest>=8,<10' 'ruff>=0.12,<1'
+      - run: ruff check --select E,F,W --ignore E501 . .cursor
       - run: python -m pytest -q gates/tests evals/tests .cursor/hooks/tests .cursor/skills/cerrar-fase/tests
       - name: Integración y cobertura con PostgreSQL aislado
-        run: docker compose run --build --rm tests
-      - if: always()
+        run: |
+          if test -d app || test -d tests || grep -Fq '[x]' specs/backlog.md; then
+            docker compose run --build --rm tests
+          else
+            echo "Preparación sin código de producto. Solo se verificó el kit."
+          fi
+      - if: always() && hashFiles('compose.yaml') != ''
         run: docker compose --profile test down
