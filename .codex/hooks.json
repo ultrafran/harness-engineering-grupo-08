@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python 'C:\\curso-itba-ia\\harness-engineering-grupo-08\\.codex\\hooks\\spec_primero.py'",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
