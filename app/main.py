@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
@@ -73,3 +73,35 @@ def listar(estado: Estado | None = None, prioridad: Prioridad | None = None,
             {"estado": estado, "prioridad": prioridad, "cliente": cliente},
         )
         return [publico(t) for t in filas]
+
+
+class Asignacion(Entrada):
+    responsable: Texto
+
+
+class Respuesta(Entrada):
+    texto: Texto
+
+
+@app.put("/tickets/{ticket_id}/asignacion")
+def asignar(ticket_id: UUID, datos: Asignacion):
+    with conectar() as db:
+        buscar(db, ticket_id, bloquear=True)
+        return publico(db.execute(
+            "UPDATE tickets SET asignado = %s WHERE id = %s RETURNING *",
+            (datos.responsable, ticket_id),
+        ).fetchone())
+
+
+@app.post("/tickets/{ticket_id}/respuestas", status_code=201)
+def responder(ticket_id: UUID, datos: Respuesta):
+    with conectar() as db:
+        ticket = buscar(db, ticket_id, bloquear=True)
+        if not ticket["asignado"]:
+            raise HTTPException(409, "Falta asignar responsable")
+        return publico(db.execute(
+            """UPDATE tickets SET primera_respuesta = coalesce(primera_respuesta, statement_timestamp()),
+               respuestas = respuestas || jsonb_build_object(
+                   'autor', asignado, 'texto', %s::text, 'fecha', statement_timestamp())
+               WHERE id = %s RETURNING *""", (datos.texto, ticket_id),
+        ).fetchone())
