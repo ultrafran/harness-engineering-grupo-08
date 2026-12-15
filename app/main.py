@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
@@ -9,6 +10,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from .db import buscar, conectar, inicializar, publico
+from .sla import periodico, revisar
 
 Texto = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00]*[^\s\x00][^\x00]*$")]
 Prioridad = Literal["baja", "media", "alta", "urgente"]
@@ -31,7 +33,12 @@ class Alta(Entrada):
 @asynccontextmanager
 async def vida(app):
     inicializar()
-    yield
+    async with asyncio.TaskGroup() as tareas:
+        reloj = tareas.create_task(periodico())
+        try:
+            yield
+        finally:
+            reloj.cancel()
 
 
 app = FastAPI(title="Mesa de Ayuda · Grupo 8", lifespan=vida)
@@ -113,6 +120,8 @@ def cerrar(ticket_id: UUID):
         buscar(db, ticket_id, bloquear=True)
         return publico(db.execute(
             """UPDATE tickets SET estado = 'cerrado', cerrado = statement_timestamp(),
+               respuesta_vencida = primera_respuesta IS NULL OR primera_respuesta > vence_respuesta,
+               resolucion_vencida = statement_timestamp() > vence_resolucion,
                nombre = NULL, contacto = NULL WHERE id = %s RETURNING *""", (ticket_id,),
         ).fetchone())
 
@@ -126,3 +135,8 @@ def escalar(ticket_id: UUID):
         return publico(db.execute(
             "UPDATE tickets SET nivel = nivel + 1 WHERE id = %s RETURNING *", (ticket_id,),
         ).fetchone())
+
+
+@app.post("/sla/revisar")
+def revisar_sla():
+    return {"actualizados": revisar()}
