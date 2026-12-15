@@ -40,14 +40,14 @@ def fases(backlog):
 
 def spec_de(clave, link):
     """El spec de la fase: el del link del backlog o el que nombra la clave en su encabezado."""
-    if link:
-        ruta = (BACKLOG.parent / link).resolve()
-        if ruta.exists():
-            return ruta
+    raiz = BACKLOG.parent.resolve()
     propia = re.compile(rf"(?<![\w-]){clave}(?!\d)", re.I)
-    for spec in sorted(Path("specs").glob("*/spec.md")):
-        encabezado = spec.read_text(encoding="utf-8", errors="ignore").splitlines()[:5]
-        if any(propia.search(linea) for linea in encabezado):
+    candidatos = [(raiz / link).resolve()] if link else raiz.glob("*/spec.md")
+    for spec in candidatos:
+        if not spec.is_relative_to(raiz) or not spec.is_file():
+            continue
+        titulo = spec.read_text(encoding="utf-8").lstrip().split("\n", 1)[0]
+        if propia.search(titulo):
             return spec
     return None
 
@@ -66,15 +66,29 @@ def lista(numeros):
 
 def main():
     if not BACKLOG.exists():
-        print("Sin specs/backlog.md todavía: nada que verificar.")
-        return 0
+        anotar("error", "Falta specs/backlog.md")
+        return 1
     rama = os.environ.get("GITHUB_HEAD_REF", "")
     fallas = 0
-    for clave, tachada, link in fases(BACKLOG.read_text(encoding="utf-8", errors="ignore")):
+    contenido = BACKLOG.read_text(encoding="utf-8")
+    items = list(fases(contenido))
+    if not items:
+        anotar("error", "Backlog sin historias reconocibles")
+        return 1
+    for linea in contenido.splitlines():
+        if re.match(r"^\s*[-*]\s+", linea) and CLAVE.search(linea) and not FASE.match(linea):
+            anotar("error", "Casilla inválida en el backlog")
+            fallas += 1
+    vistas = set()
+    for clave, tachada, link in items:
+        if clave in vistas:
+            anotar("error", f"Historia repetida: {clave}")
+            fallas += 1
+        vistas.add(clave)
         spec = spec_de(clave, link)
         if spec is None:
-            if tachada:
-                anotar("error", f"{clave} está tachada pero no tiene spec en specs/*/spec.md.")
+            if tachada or link:
+                anotar("error", f"{clave} sin spec válido para esta historia.")
                 fallas += 1
             continue
         criterios = {int(n) for n in CRITERIO.findall(spec.read_text(encoding="utf-8", errors="ignore"))}
@@ -82,6 +96,7 @@ def main():
         if tachada and not criterios:
             anotar("error", f"{clave} sin criterios")
             fallas += 1
+            continue
         faltan = criterios - cubiertos
         if tachada and faltan:
             anotar("error", f"{clave} está tachada y le faltan tests: {lista(faltan)}.")

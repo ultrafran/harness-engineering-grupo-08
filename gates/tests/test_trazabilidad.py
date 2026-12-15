@@ -64,12 +64,26 @@ def test_spec_por_encabezado_sin_link(repo):
     assert trazabilidad.main() == 1
 
 
-def test_sin_backlog_pasa(tmp_path, monkeypatch):
+def test_sin_backlog_frena(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    assert trazabilidad.main() == 0
+    assert trazabilidad.main() == 1
 
 
 def test_otras_fases_no_cubren_criterios(repo):
     backlog(repo, "x")
     (repo / "tests/test_mda2.py").write_text("def test_r1_a(): pass\ndef test_r2_b(): pass\n")
+    assert trazabilidad.main() == 1
+
+
+@pytest.mark.parametrize("texto", [
+    "- [] MDA-1 Tickets",
+    "- [ ] MDA-1 Tickets\n- [ ] MDA-1 Tickets",
+    "- [x] MDA-2 [spec](001-tickets/spec.md)",
+    "- [x] MDA-1 [spec](999-inexistente/spec.md)",
+    "# Backlog",
+])
+def test_no_perder_historias_por_error_de_formato(repo, texto):
+    (repo / "specs/backlog.md").write_text(texto, encoding="utf-8")
+    for n in (1, 2):
+        (repo / f"tests/test_mda{n}.py").write_text("def test_r1_a(): pass\ndef test_r2_b(): pass\n")
     assert trazabilidad.main() == 1
