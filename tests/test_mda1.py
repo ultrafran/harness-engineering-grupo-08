@@ -1,0 +1,80 @@
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from app.main import app
+
+
+def test_r1_persistencia(crear, datos):
+    t = crear()
+    assert datos.items() <= t.items()
+    with TestClient(app) as nuevo:
+        assert nuevo.get("/tickets/" + t["id"]).json() == t
+
+
+def test_r2_inicial(crear):
+    t = crear()
+    assert (t["estado"], t["nivel"], t["asignado"]) == ("abierto", 1, None)
+
+
+def test_r3_repetidos(crear):
+    assert crear()["id"] != crear()["id"]
+
+
+@pytest.mark.parametrize("campo", ["cliente", "nombre", "contacto", "categoria", "descripcion"])
+def test_r4_obligatorios(api, datos, campo):
+    for valor in [" ", None, 42, "a\x00b"]:
+        assert api.post("/tickets", json=datos | {campo: valor}).status_code == 422
+    del datos[campo]
+    assert api.post("/tickets", json=datos).status_code == 422
+    assert api.get("/tickets").json() == []
+
+
+def test_r5_prioridad_invalida(api, datos):
+    assert api.post("/tickets", json=datos | {"prioridad": "critica"}).status_code == 422
+    assert api.get("/tickets").json() == []
+
+
+def test_r6_contacto_libre(crear):
+    assert crear(contacto="interno 10")["contacto"] == "interno 10"
+
+
+def test_r7_consulta(api, crear):
+    t = crear()
+    assert api.get("/tickets/" + t["id"]).json() == t
+
+
+def test_r8_ausente(api):
+    assert api.get(f"/tickets/{uuid4()}").status_code == 404
+
+
+def test_r9_orden(api, crear):
+    a, b = crear(), crear()
+    assert api.get("/tickets").json() == [b, a]
+
+
+def test_r10_combinacion(api, crear):
+    crear(cliente="Otra")
+    crear(prioridad="baja")
+    t = crear()
+    assert api.get("/tickets?cliente=ACME&estado=abierto&prioridad=alta").json() == [t]
+
+
+def test_r11_coincidencia_exacta(api, crear):
+    crear()
+    assert api.get("/tickets?cliente=acme").json() == []
+
+
+def test_r12_filtros_invalidos(api):
+    for filtro in ["estado=invalido", "prioridad=otra"]:
+        assert api.get("/tickets?" + filtro).status_code == 422
+
+
+def test_r13_privacidad(api, crear, datos, caplog):
+    with caplog.at_level("INFO"):
+        crear()
+        error = api.post("/tickets", json=datos | {"nivel": 9})
+    assert error.status_code == 422
+    assert "ticket creado" in caplog.text
+    for campo in ["nombre", "contacto"]:
+        assert datos[campo] not in caplog.text + error.text
