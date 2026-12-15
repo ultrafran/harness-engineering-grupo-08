@@ -12,7 +12,7 @@ from .db import buscar, conectar, inicializar, publico
 
 Texto = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00]*[^\s\x00][^\x00]*$")]
 Prioridad = Literal["baja", "media", "alta", "urgente"]
-Estado = Literal["abierto"]
+Estado = Literal["abierto", "cerrado"]
 
 
 class Entrada(BaseModel):
@@ -104,4 +104,14 @@ def responder(ticket_id: UUID, datos: Respuesta):
                respuestas = respuestas || jsonb_build_object(
                    'autor', asignado, 'texto', %s::text, 'fecha', statement_timestamp())
                WHERE id = %s RETURNING *""", (datos.texto, ticket_id),
+        ).fetchone())
+
+
+@app.post("/tickets/{ticket_id}/cerrar")
+def cerrar(ticket_id: UUID):
+    with conectar() as db:
+        buscar(db, ticket_id, bloquear=True)
+        return publico(db.execute(
+            """UPDATE tickets SET estado = 'cerrado', cerrado = statement_timestamp(),
+               nombre = NULL, contacto = NULL WHERE id = %s RETURNING *""", (ticket_id,),
         ).fetchone())
