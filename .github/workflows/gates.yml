@@ -1,6 +1,4 @@
-# Gates del grupo: corren en cada PR y en cada push a main, para todos, en el servidor.
-# Un hook frena en la máquina de quien lo tiene configurado; un gate frena el merge de cualquiera.
-# Kit de la clase 4. Ajustar al repo del grupo las variables de env (abajo).
+# Grupo 8. Para exigir estos resultados al integrar, configurar la protección de main.
 name: gates
 
 on:
@@ -10,14 +8,6 @@ on:
 
 permissions:
   contents: read
-
-env:
-  # Comando de tests. Vacío = el job avisa y no los corre. Ejemplos:
-  #   python -m pytest -q
-  #   docker compose run --rm api pytest -q
-  COMANDO_TESTS: "python -m pytest -q tests"
-  # Reglas de lint (ruff). Errores de sintaxis, nombres sin definir e imports sin usar, para empezar.
-  REGLAS_LINT: "--select E,F,W --ignore E501"
 
 jobs:
   trazabilidad:
@@ -61,17 +51,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Lint (ruff)
-        run: |
-          pip install --quiet ruff
-          ruff check $REGLAS_LINT .
-      - name: Tests
-        run: |
-          if [ -z "$COMANDO_TESTS" ]; then
-            echo "::notice::Sin COMANDO_TESTS: los tests no corren en el CI. Completarlo en .github/workflows/gates.yml."
-            exit 0
-          fi
-          pip install --quiet pytest
-          for f in requirements*.txt; do [ -f "$f" ] && pip install --quiet -r "$f"; done
-          if [ -f pyproject.toml ]; then pip install --quiet -e . 2>/dev/null || true; fi
-          eval "$COMANDO_TESTS"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check --select E,F,W --ignore E501 app tests gates evals .cursor
+      - run: python -m pytest -q gates/tests evals/tests .cursor/hooks/tests .cursor/skills/cerrar-fase/tests
+      - name: Integración y cobertura con PostgreSQL aislado
+        run: docker compose run --build --rm tests
+      - if: always()
+        run: docker compose --profile test down

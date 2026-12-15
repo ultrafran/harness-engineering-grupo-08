@@ -32,14 +32,14 @@ def backlog(repo, marca):
 
 def test_fase_tachada_sin_tests_frena(repo, capsys):
     backlog(repo, "x")
-    (repo / "tests/test_tickets.py").write_text("def test_r1_crea():\n    pass\n", encoding="utf-8")
+    (repo / "tests/test_mda1.py").write_text("def test_r1_crea():\n    pass\n", encoding="utf-8")
     assert trazabilidad.main() == 1
     assert "R2" in capsys.readouterr().out
 
 
 def test_fase_tachada_con_todos_los_tests_pasa(repo):
     backlog(repo, "x")
-    (repo / "tests/test_tickets.py").write_text(
+    (repo / "tests/test_mda1.py").write_text(
         "def test_r1_crea():\n    pass\n\ndef test_r2_otra():\n    pass\n", encoding="utf-8")
     assert trazabilidad.main() == 0
 
@@ -53,7 +53,7 @@ def test_fase_sin_tachar_solo_avisa(repo, capsys):
 def test_avisa_si_falta_tachar_en_la_rama_de_la_fase(repo, capsys, monkeypatch):
     backlog(repo, " ")
     monkeypatch.setenv("GITHUB_HEAD_REF", "MDA-1-tickets")
-    (repo / "tests/test_tickets.py").write_text(
+    (repo / "tests/test_mda1.py").write_text(
         "def test_r1_crea():\n    pass\n\ndef test_r2_otra():\n    pass\n", encoding="utf-8")
     assert trazabilidad.main() == 0
     assert "sigue sin tachar" in capsys.readouterr().out
@@ -67,3 +67,9 @@ def test_spec_por_encabezado_sin_link(repo):
 def test_sin_backlog_pasa(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert trazabilidad.main() == 0
+
+
+def test_otras_fases_no_cubren_criterios(repo):
+    backlog(repo, "x")
+    (repo / "tests/test_mda2.py").write_text("def test_r1_a(): pass\ndef test_r2_b(): pass\n")
+    assert trazabilidad.main() == 1

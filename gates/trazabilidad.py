@@ -15,9 +15,6 @@ import sys
 from pathlib import Path
 
 BACKLOG = Path("specs/backlog.md")
-# Carpetas que no son del proyecto: el kit trae sus propios tests con nombres test_r<n>.
-EXCLUIR = (".cursor", ".git", "gates", "evals", ".venv", "venv", "node_modules")
-
 FASE = re.compile(r"^\s*[-*]\s+\[(?P<marca>[ xX])\]\s+(?P<resto>.*)$", re.M)
 CLAVE = re.compile(r"MDA-\d+", re.I)
 LINK_SPEC = re.compile(r"\]\(([^)]*spec\.md)\)")
@@ -55,14 +52,12 @@ def spec_de(clave, link):
     return None
 
 
-def tests_por_criterio():
-    cubiertos = set()
-    for archivo in Path(".").rglob("test_*.py"):
-        if any(parte in EXCLUIR for parte in archivo.parts):
-            continue
-        texto = archivo.read_text(encoding="utf-8", errors="ignore")
-        cubiertos.update(int(n) for n in TEST_POR_NOMBRE.findall(texto))
-    return cubiertos
+def tests_por_criterio(clave):
+    numero = clave.split("-")[1]
+    archivo = Path(f"tests/test_mda{numero}.py")
+    if not archivo.is_file():
+        return set()
+    return {int(n) for n in TEST_POR_NOMBRE.findall(archivo.read_text(encoding="utf-8"))}
 
 
 def lista(numeros):
@@ -73,7 +68,6 @@ def main():
     if not BACKLOG.exists():
         print("Sin specs/backlog.md todavía: nada que verificar.")
         return 0
-    cubiertos = tests_por_criterio()
     rama = os.environ.get("GITHUB_HEAD_REF", "")
     fallas = 0
     for clave, tachada, link in fases(BACKLOG.read_text(encoding="utf-8", errors="ignore")):
@@ -84,6 +78,10 @@ def main():
                 fallas += 1
             continue
         criterios = {int(n) for n in CRITERIO.findall(spec.read_text(encoding="utf-8", errors="ignore"))}
+        cubiertos = tests_por_criterio(clave)
+        if tachada and not criterios:
+            anotar("error", f"{clave} sin criterios")
+            fallas += 1
         faltan = criterios - cubiertos
         if tachada and faltan:
             anotar("error", f"{clave} está tachada y le faltan tests: {lista(faltan)}.")
@@ -95,8 +93,6 @@ def main():
                               "Si este PR cierra la fase, se tacha en el mismo PR.")
         elif criterios:
             anotar("notice", f"{clave} (sin tachar): con test {lista(criterios - faltan)}; sin test {lista(faltan)}.")
-    # Los tests se vinculan por número de criterio, no por fase: con varias fases, un test_r3 de una
-    # cubre el R3 de otra. Alcanza para un gate de nombres; la revisión del PR mira el resto.
     return 1 if fallas else 0
 
 

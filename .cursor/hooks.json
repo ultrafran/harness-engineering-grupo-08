@@ -17,6 +17,11 @@
     ],
     "beforeReadFile": [
       {
+        "command": "python .cursor/hooks/privacidad.py",
+        "timeout": 10,
+        "failClosed": true
+      },
+      {
         "command": "python .cursor/hooks/contexto.py",
         "timeout": 10,
         "failClosed": true

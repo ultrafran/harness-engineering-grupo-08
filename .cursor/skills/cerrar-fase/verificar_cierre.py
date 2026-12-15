@@ -36,10 +36,10 @@ def lista(numeros):
     return ', '.join(f'R{n}' for n in sorted(numeros)) or 'ninguno'
 
 
-def tests_por_nombre(carpeta):
+def tests_por_nombre(carpeta, patron):
     """Criterios que tienen al menos un test con su id en el nombre (sin correrlos)."""
     encontrados = set()
-    for archivo in carpeta.rglob('test*.py'):
+    for archivo in carpeta.glob(patron):
         texto = archivo.read_text(encoding='utf-8', errors='ignore')
         encontrados.update(int(n) for n in TEST_POR_NOMBRE.findall(texto))
     return encontrados
@@ -68,7 +68,8 @@ def main():
     carpeta = root / CARPETA_TESTS
     if not carpeta.is_dir():
         return fail(f'falta la carpeta {CARPETA_TESTS}; criterios sin test: {lista(expected)}')
-    con_nombre = tests_por_nombre(carpeta) & expected
+    modulo = 'test_mda' + key.split('-')[1]
+    con_nombre = tests_por_nombre(carpeta, modulo + '.py') & expected
     detalle = f'con test por nombre: {lista(con_nombre)}; sin test: {lista(expected - con_nombre)}'
     with tempfile.TemporaryDirectory(prefix='cierre-fase-') as tmp:
         report = Path(tmp) / 'pytest.xml'
@@ -87,6 +88,8 @@ def main():
             return fail(f'reporte de pytest inválido: {exc}')
         passed = set()
         for case in document.iter('testcase'):
+            if modulo not in case.get('classname', '').split('.'):
+                continue
             match = re.match(r'test_r(\d+)(?:_|\[|$)', case.get('name', ''), re.I)
             if match and not any(case.find(tag) is not None for tag in ('failure', 'error', 'skipped')):
                 passed.add(int(match.group(1)))

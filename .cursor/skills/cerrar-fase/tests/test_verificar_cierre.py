@@ -23,7 +23,7 @@ class CierreTest(unittest.TestCase):
     def verificar(self, test_code, expected):
         if test_code is not None:
             (self.root / 'tests').mkdir(exist_ok=True)
-            (self.root / 'tests' / 'test_demo.py').write_text(test_code, encoding='utf-8')
+            (self.root / 'tests' / 'test_mda2.py').write_text(test_code, encoding='utf-8')
         result = subprocess.run([sys.executable, str(SCRIPT)], cwd=self.root, capture_output=True)
         self.assertEqual(result.returncode == 0, expected, result.stderr.decode(errors='replace'))
         self.assertEqual('[x]' in self.backlog.read_text(encoding='utf-8'), expected)
