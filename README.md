@@ -115,3 +115,49 @@ del fork. Un gate en rojo es un hallazgo, no un error del kit.
 - `specs/NNN-<tema>/spec.md`: el spec de cada fase, antes de escribir código.
 
 Todos los datos del proyecto son sintéticos: no uses datos reales de personas ni de sistemas.
+
+## Ejecutar MDA-1
+
+Requisito local: Docker Desktop con motor Linux y Docker Compose. La imagen instala Python y
+las dependencias fijadas en `requirements.lock`; no hace falta instalar Python en el host.
+Todos los datos y credenciales locales de Compose son sintéticos; el puerto se publica solo en localhost.
+
+```bash
+docker compose up --build -d api
+```
+
+La API queda en http://localhost:8000 y su documentación interactiva en
+http://localhost:8000/docs. El arranque espera a PostgreSQL y aplica las migraciones Alembic.
+La base de desarrollo usa un volumen persistente; los tests usan otro servicio sin compartir datos.
+
+```bash
+# Ejemplo con datos sintéticos; en PowerShell usar curl.exe.
+curl -X POST http://localhost:8000/tickets -H 'Content-Type: application/json' -d '{"cliente":"ACME","nombre":"Persona Sintética","contacto":"interno 1234","categoria":"acceso","prioridad":"alta","descripcion":"Pedido de prueba"}'
+curl 'http://localhost:8000/tickets?estado=abierto&prioridad=alta&cliente=ACME'
+curl http://localhost:8000/tickets/ID_DEVUELTO
+```
+
+La creación devuelve 201; consultar/listar, 200; inexistente, 404; entrada inválida, 422.
+Los textos conservan sus espacios originales, pero no pueden estar vacíos al recortarlos para
+validar. Los campos extra se rechazan, incluidos los que genera el servidor. No hay autenticación
+ni paginación en esta fase. No se registran cuerpos, queries HTTP ni parámetros SQL en los logs.
+
+```bash
+# API contra PostgreSQL real, migraciones y cobertura mínima 80%.
+docker compose run --build --rm test
+# Lint y verificaciones del repositorio.
+docker compose run --no-deps --rm test ruff check .
+docker compose run --no-deps --rm test python evals/eval_spec.py specs/001-tickets/spec.md
+docker compose run --no-deps --rm test python gates/trazabilidad.py
+docker compose run --no-deps --rm test pytest -q gates/tests evals/tests
+# Detener servicios; conserva el volumen de desarrollo.
+docker compose --profile test down
+```
+
+El servicio `test` levanta automáticamente `test-db`, aplica migraciones y devuelve un código
+distinto de cero si falla un test o la cobertura. `test-db` es efímero; la suite rechaza una URL
+que apunte al servicio de desarrollo. Para actualizar dependencias, ajustar los rangos en
+`requirements*.txt`, regenerar `requirements.lock` en Python 3.12/Linux y volver a validar.
+
+Evidencia y decisiones de MDA-1: [validación](specs/001-tickets/validation.md),
+[plan](specs/001-tickets/plan.md) y [tareas](specs/001-tickets/tasks.md).
