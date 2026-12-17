@@ -1,6 +1,6 @@
 # Gates del grupo: corren en cada PR y en cada push a main, para todos, en el servidor.
 # Un hook frena en la máquina de quien lo tiene configurado; un gate frena el merge de cualquiera.
-# Kit de la clase 4. Ajustar al repo del grupo las variables de env (abajo).
+# MDA-1: la aceptación corre en Compose sobre PostgreSQL real.
 name: gates
 
 on:
@@ -10,14 +10,6 @@ on:
 
 permissions:
   contents: read
-
-env:
-  # Comando de tests. Vacío = el job avisa y no los corre. Ejemplos:
-  #   python -m pytest -q
-  #   docker compose run --rm api pytest -q
-  COMANDO_TESTS: "python -m pytest -q tests"
-  # Reglas de lint (ruff). Errores de sintaxis, nombres sin definir e imports sin usar, para empezar.
-  REGLAS_LINT: "--select E,F,W --ignore E501"
 
 jobs:
   trazabilidad:
@@ -54,24 +46,27 @@ jobs:
         run: ./gitleaks git . --log-opts="HEAD" --redact --no-banner -v
 
   tests-y-lint:
-    name: Tests y lint
+    name: Tests de API con PostgreSQL, cobertura y lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Lint (ruff)
+      - name: Construir imagen de pruebas
+        run: docker compose build test
+      - name: Lint
+        run: docker compose run --no-deps --rm test ruff check .
+      - name: Tests y cobertura sobre PostgreSQL real
+        run: docker compose run --rm test
+      - name: Tests de los gates y evals
+        run: docker compose run --no-deps --rm test pytest -q gates/tests evals/tests
+      - name: Verificar logs de PostgreSQL
+        if: always()
+        shell: bash
         run: |
-          pip install --quiet ruff
-          ruff check $REGLAS_LINT .
-      - name: Tests
-        run: |
-          if [ -z "$COMANDO_TESTS" ]; then
-            echo "::notice::Sin COMANDO_TESTS: los tests no corren en el CI. Completarlo en .github/workflows/gates.yml."
-            exit 0
+          docker compose --profile test logs --no-color test-db > /tmp/mda1-db.log
+          if grep -Eq 'MARCADOR_NOMBRE|MARCADOR_CONTACTO|Ana Sintética|interno 1234' /tmp/mda1-db.log; then
+            echo '::error::Se detectaron datos sintéticos personales en logs de PostgreSQL'
+            exit 1
           fi
-          pip install --quiet pytest
-          for f in requirements*.txt; do [ -f "$f" ] && pip install --quiet -r "$f"; done
-          if [ -f pyproject.toml ]; then pip install --quiet -e . 2>/dev/null || true; fi
-          eval "$COMANDO_TESTS"
+      - name: Liberar servicios de CI
+        if: always()
+        run: docker compose --profile test down

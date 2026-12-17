@@ -20,8 +20,8 @@ Implementar una API FastAPI con validación de entrada, una capa pequeña de ope
 | Campos públicos: `id`, `cliente`, `nombre`, `contacto`, `categoria`, `prioridad`, `descripcion`, `estado`, `nivel`, `asignado`. | Representa todos los campos del spec, con `asignado: null`. | Exponer nombres y metadatos internos del almacenamiento. | R1–R2, R7 |
 | UUID v4 con restricción única como identificador público. | Identificador opaco sin significado de negocio. | Identificador público numérico correlativo. | R2–R3 |
 | SQLAlchemy y Alembic; una transacción por creación y lectura posterior desde otra sesión. | Persistencia verificable y esquema reproducible desde una base vacía. | Diccionario en memoria y creación informal del esquema al arrancar. | R1, R3–R7 |
-| Los siete campos de entrada son obligatorios y de tipo texto estricto; prioridad admite solo los cuatro valores literales. | Evita coerciones silenciosas y aplica el conjunto permitido. | Convertir números o estructuras a texto, o normalizar mayúsculas de prioridad. | R1, R4–R6 |
-| Validar vacíos con `strip()` sin modificar el texto almacenado, sujeto a A1. | Distingue la comprobación de vacío de la conservación de texto. | Recortar automáticamente todos los valores persistidos. | R1, R4, R6, R11 |
+| Los seis campos de entrada son obligatorios y de tipo texto estricto; prioridad admite solo los cuatro valores literales. | Evita coerciones silenciosas y aplica el conjunto permitido. | Convertir números o estructuras a texto, o normalizar mayúsculas de prioridad. | R1, R4–R6 |
+| Validar vacíos con `strip()` sin modificar el texto almacenado, A1 confirmado. | Distingue la comprobación de vacío de la conservación de texto. | Recortar automáticamente todos los valores persistidos. | R1, R4, R6, R11 |
 | Guardar instante UTC de creación y secuencia interna de desempate; ordenar por ambos descendentes. | Orden estable incluso con timestamps iguales, sin exponer el desempate. | Orden por UUID o por la posición accidental de las filas. | R9–R10 |
 | Filtros opcionales combinados con AND; cliente por igualdad exacta sensible a mayúsculas, sin `strip()` ni búsqueda parcial. | Implementa el filtro exacto y conserva el significado de los valores recibidos. | `ILIKE`, búsqueda por prefijo o combinación con OR. | R10–R12 |
 | Validación antes de escribir, restricciones en la base y rollback ante fallo. | Rechazos sin tickets residuales y unicidad aun con concurrencia. | Escrituras parciales y validación solo tras persistir. | R2–R5 |
@@ -30,7 +30,7 @@ Implementar una API FastAPI con validación de entrada, una capa pequeña de ope
 
 ## Casos que el spec no detalla
 
-Los casos D son convenciones técnicas propuestas; cada uno tiene una prueba. Los A requieren aclaración de producto antes de cerrar su tarea dependiente.
+Los casos D son convenciones técnicas; cada uno tiene una prueba. A1 y A2 fueron confirmados por el equipo en esta conversación el 17/12/2026: conservar espacios y rechazar campos extra con 422.
 
 | Caso | Tratamiento propuesto | Test previsto | Trazabilidad |
 |---|---|---|---|
@@ -42,16 +42,16 @@ Los casos D son convenciones técnicas propuestas; cada uno tiene una prueba. Lo
 | D6. Parámetros de query repetidos o desconocidos. | 422 para evitar interpretación silenciosa; no agregar paginación. | `test_r10_query_repetida_o_desconocida`. | R9–R12 |
 | D7. Error de persistencia. | Rollback, respuesta 500 genérica y logs sin cuerpo ni parámetros. | `test_r1_fallo_transaccion_sin_filas_parciales` con fallo controlado sobre conexión real y `test_r13_error_interno_sin_datos`. | R1, R13 |
 | D8. Dos creaciones concurrentes idénticas. | Dos tickets confirmados e identificadores distintos; no deduplicar. | `test_r3_creaciones_concurrentes` con clientes y sesiones independientes. | R2–R3 |
-| A1. Espacios exteriores y texto Unicode. | Propuesta: conservar exactamente el texto y usar `strip()` solo para validar vacío. Confirmar antes de fijar esta expectativa. | Tras acordarlo, `test_r6_conserva_texto_original` con espacios, saltos y Unicode, consultando además por ID. | R1, R4, R6, R7, R11 |
-| A2. Campos enviados por el cliente que genera el servidor y otros campos extra. | Propuesta: rechazarlos con 422; no permitir imponer `id`, `estado`, `nivel` o `asignado`. El spec permite también ignorarlos y necesita precisar la respuesta. | Tras acordarlo, `test_r2_campos_del_servidor_en_entrada` y `test_r1_campos_extra`. | R1–R2 |
+| A1. Espacios exteriores y texto Unicode. | Propuesta: conservar exactamente el texto y usar `strip()` solo para validar vacío. Confirmado el 17/12/2026. | Confirmado; `test_r6_conserva_texto_original` con espacios, saltos y Unicode, consultando además por ID. | R1, R4, R6, R7, R11 |
+| A2. Campos enviados por el cliente que genera el servidor y otros campos extra. | Propuesta: rechazarlos con 422; no permitir imponer `id`, `estado`, `nivel` o `asignado`. Rechazo con 422 confirmado el 17/12/2026. | Confirmado; `test_r2_campos_del_servidor_en_entrada` y `test_r1_campos_extra`. | R1–R2 |
 
 ## Observaciones sobre el spec, sin modificarlo
 
-- **A1:** R1/R4 definen cómo detectar texto vacío y R6 pide conservar texto, pero no explicitan si los espacios exteriores se guardan. La propuesta anterior necesita confirmación del equipo.
-- **A2:** R2 define los valores generados, pero no dice si una entrada que intenta fijarlos debe rechazarse o ignorarse. Confirmar esa respuesta observable; hasta entonces, no fijar el test definitivo de ese caso.
+- **A1:** R1/R4 definen cómo detectar texto vacío y R6 pide conservar texto, pero no explicitan si los espacios exteriores se guardan. El equipo confirmó conservarlos el 17/12/2026, sin modificar el spec.
+- **A2:** R2 define los valores generados, pero no dice si una entrada que intenta fijarlos debe rechazarse o ignorarse. El equipo confirmó rechazarlos con 422 el 17/12/2026.
 - Hay 13 criterios; la guía de fases recomienda proponer división a partir de unos 12. Se conserva el alcance solicitado, sin cambiar el spec ni partir el backlog.
 - El spec remite a la constitución por códigos y formato de error, aunque allí no se definen. Se proponen aquí como decisiones técnicas; no se agregan requisitos al spec.
-- La casilla MDA-1 del backlog usa `- []`, que el gate de trazabilidad no reconoce como `- [ ]`. Corregirlo por separado antes de usar ese gate como evidencia de cobertura de MDA-1; este trabajo no modifica el backlog.
+- La casilla MDA-1 del backlog usa `- []`, que el gate de trazabilidad no reconoce como `- [ ]`. Se corrigió a `- [ ]` durante la implementación para que el gate reconozca la fase; continúa sin marcar.
 
 ## Validación
 

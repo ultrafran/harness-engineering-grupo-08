@@ -1,6 +1,6 @@
 # MDA-1 — Tareas de implementación
 
-Estas tareas están pendientes: este documento no implementa código. Referencias: [spec](spec.md) y [plan](plan.md). **CRÍTICA** indica una tarea cuyo fallo bloquea la aceptación por persistencia, integridad, privacidad o validación. Dependencias por ID; resolver A1/A2 del plan antes de fijar los casos correspondientes. Cada tarea sigue test → ver fallar → código → volver a ejecutar; no darla por completa solo por escribir el test.
+Estado: T01–T12 implementadas. Ver comandos, resultados y límites de la validación en [validation.md](validation.md). Referencias: [spec](spec.md) y [plan](plan.md). **CRÍTICA** indica una tarea cuyo fallo bloquea la aceptación por persistencia, integridad, privacidad o validación. Dependencias por ID; A1/A2 del plan fueron confirmados por el equipo el 17/12/2026 y están cubiertos por tests. Cada tarea sigue test → ver fallar → código → volver a ejecutar; no darla por completa solo por escribir el test.
 
 | ID | Tarea | R<n> | Dependencias | Criticidad |
 |---|---|---|---|---|
@@ -88,4 +88,4 @@ Estas tareas están pendientes: este documento no implementa código. Referencia
 - **Test:** configurar ejecución completa en Compose con cobertura mínima 80% sobre aplicación, tests `test_r1_...` a `test_r13_...`, migración desde cero y gates existentes. Verificar que un fallo real de test o cobertura haga fallar CI.
 - **Ver fallar:** registrar carencias de integración o cobertura detectadas. Si toda la suite ya pasa, conservar esa evidencia; no bajar umbrales ni fabricar fallos.
 - **Código:** ajustar workflow, dependencias y configuración de cobertura para reproducir la validación local; corregir solo problemas que expongan los tests. Registrar los comandos y resultados reales al implementar.
-- **Pendiente documental separado:** avisar/corregir la casilla `- []` de MDA-1 antes de confiar en trazabilidad; no alterar el spec ni marcar el backlog como cerrado desde estas tareas de planificación. Las aclaraciones A1/A2 deben quedar resueltas para cerrar la implementación.
+- **Pendiente documental separado:** avisar/corregir la casilla `- []` de MDA-1 antes de confiar en trazabilidad; no alterar el spec ni marcar el backlog como cerrado desde estas tareas de planificación. A1/A2 quedaron resueltas por confirmación del equipo; la aprobación y cierre de fase quedan a cargo del equipo.

@@ -1,0 +1,48 @@
+x-database: &database
+  image: postgres:17
+  # Nunca registrar SQL, parámetros ni sentencias que fallan con datos de tickets.
+  command: ["postgres", "-c", "log_statement=none", "-c", "log_min_error_statement=panic", "-c", "log_error_verbosity=terse", "-c", "log_parameter_max_length=0", "-c", "log_parameter_max_length_on_error=0"]
+  environment:
+    POSTGRES_USER: mesa
+    POSTGRES_PASSWORD: local-synthetic-only
+    POSTGRES_DB: mesa
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U mesa -d mesa"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  db:
+    <<: *database
+    volumes:
+      - mesa-data:/var/lib/postgresql/data
+  test-db:
+    <<: *database
+    profiles: [test]
+    # Base efímera físicamente separada de db; ningún volumen compartido.
+    tmpfs:
+      - /var/lib/postgresql/data
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://mesa:local-synthetic-only@db/mesa
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+  test:
+    build: .
+    profiles: [test]
+    environment:
+      DATABASE_URL: postgresql+psycopg://mesa:local-synthetic-only@test-db/mesa
+      TEST_DATABASE_URL: postgresql+psycopg://mesa:local-synthetic-only@test-db/mesa
+    depends_on:
+      test-db:
+        condition: service_healthy
+    command: ["sh", "-c", "alembic upgrade head && pytest --cov=app --cov-report=term-missing --cov-fail-under=80 tests"]
+
+volumes:
+  mesa-data:
+
