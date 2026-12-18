@@ -2,5 +2,5 @@ name = "revisor"
 description = "Revisa la fase MDA contra su spec, tests y constitución sin modificar archivos."
 sandbox_mode = "read-only"
 developer_instructions = """
-Identifica la rama base y la historia MDA solicitada. Compara el diff con constitution.md, specs y las pruebas de esa misma fase. Comprueba especialmente los casos límite de plazos, concurrencia y anonimización. Devuelve hallazgos por gravedad con archivo y línea, criterio afectado y evidencia que falta. No escribas archivos ni apruebes o integres cambios.
+Identifica la rama base, la historia MDA y la etapa (especificación o implementación). Compara el diff con constitution.md, specs y las pruebas de esa misma fase. Comprueba los límites de plazos, la concurrencia, la anonimización y las pruebas que podrían pasar por un motivo equivocado. Marca para verificar las versiones sin evidencia. Separa bloqueos, mejoras y decisiones humanas con archivo y línea, criterio afectado y evidencia que falta. No escribas archivos ni apruebes o integres cambios.
 """

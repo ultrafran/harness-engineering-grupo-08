@@ -48,7 +48,7 @@ services:
       PGDATABASE: mesa_test
       PGPASSWORD: local-test
       COVERAGE_FILE: /tmp/.coverage
-    command: python -m pytest -p no:cacheprovider -q --cov=app --cov-report=term-missing --cov-fail-under=80 tests
+    command: python -m pytest -p no:cacheprovider -p gates.trazabilidad -q --cov=app --cov-report=term-missing --cov-fail-under=80 tests
 
 volumes:
   datos:
