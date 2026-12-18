@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from time import monotonic, sleep
 
 from app.db import conectar
 from app.sla import revisar
@@ -23,8 +24,11 @@ def test_r1_limite_y_respuesta(api, ruta):
 
 def test_r2_respuesta_tardia(api, ruta):
     vencido(ruta, 5)
-    api.put(ruta + "/asignacion", json={"responsable": "A"})
-    api.post(ruta + "/respuestas", json={"texto": "Revisando"})
+    assert api.put(ruta + "/asignacion", json={"responsable": "A"}).status_code == 200
+    respuesta = api.post(ruta + "/respuestas", json={"texto": "Revisando"})
+    assert respuesta.status_code == 201
+    antes = respuesta.json()
+    assert datetime.fromisoformat(antes["primera_respuesta"]) > datetime.fromisoformat(antes["vence_respuesta"])
     assert api.post("/sla/revisar").json() == {"actualizados": 1}
     t = api.get(ruta).json()
     assert t["respuesta_vencida"] and not t["resolucion_vencida"]
@@ -56,10 +60,27 @@ def test_r4_simultaneos_y_tope(api, ruta, crear):
 def test_r5_idempotencia(api, ruta):
     vencido(ruta, 6)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        resultados = list(pool.map(lambda _: revisar(), range(2)))
+        # Retener la fila hasta observar ambas escrituras en espera en PostgreSQL.
+        # Liberarla antes de esperar los resultados, incluso si falla la aserción.
+        with conectar() as db:
+            db.execute("SELECT id FROM tickets WHERE id = %s FOR UPDATE", (ruta.split("/")[-1],))
+            revisores = [pool.submit(revisar) for _ in range(2)]
+            limite = monotonic() + 5
+            while True:
+                esperando = db.execute("""
+                    SELECT count(DISTINCT pid) AS cantidad FROM pg_locks
+                    WHERE relation = 'tickets'::regclass AND mode = 'RowExclusiveLock'
+                      AND pid <> pg_backend_pid() AND cardinality(pg_blocking_pids(pid)) > 0
+                """).fetchone()["cantidad"]
+                if esperando == 2:
+                    break
+                assert monotonic() < limite, f"Solo {esperando} revisores en espera"
+                sleep(0.01)
+        resultados = [futuro.result(timeout=5) for futuro in revisores]
     assert sorted(resultados) == [0, 1]
     assert revisar() == 0
-    assert api.get(ruta).json()["nivel"] == 2
+    t = api.get(ruta).json()
+    assert t["nivel"] == 2 and t["respuesta_vencida"] and not t["resolucion_vencida"]
 
 
 def test_r6_cerrado(api, ruta):
@@ -71,11 +92,11 @@ def test_r6_cerrado(api, ruta):
 
 
 def test_reloj_reintenta(monkeypatch, api, ruta):
-    import asyncio
     from threading import Event
 
     import psycopg
-    from app import sla
+    from fastapi.testclient import TestClient
+    from app import main, sla
 
     vencido(ruta, 5)
     terminado = Event()
@@ -88,16 +109,11 @@ def test_reloj_reintenta(monkeypatch, api, ruta):
         revisar()
         terminado.set()
 
-    async def simular():
-        tarea = asyncio.create_task(sla.periodico(0.01))
-        try:
-            assert await asyncio.to_thread(terminado.wait, 5)
-        finally:
-            tarea.cancel()
-            await asyncio.gather(tarea, return_exceptions=True)
-
     monkeypatch.setattr(sla, "revisar", intermitente)
-    asyncio.run(simular())
+    monkeypatch.setattr(main, "periodico", lambda: sla.periodico(0.01))
+    with TestClient(main.app):
+        assert terminado.wait(5), "La API no inició o no reintentó la revisión automática"
+    assert len(llamadas) >= 2
     assert api.get(ruta).json()["nivel"] == 2
 
 

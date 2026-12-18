@@ -7,7 +7,7 @@ Usar una actualización condicional atómica por lote en PostgreSQL. El predicad
 | Criterios | Decisión y motivo |
 |---|---|
 | R1–R3 | Usar comparación estricta mayor que. Incluir el instante límite en la mora daría falsos incumplimientos. |
-| R4–R5 | Actualizar solo si surge al menos una marca nueva. Dos incrementos independientes podrían pasar de 1 a 3 en un mismo barrido. |
+| R4–R5 | Actualizar solo si surge al menos una marca nueva. En la prueba de concurrencia retener la fila en una tercera transacción hasta comprobar que ambos revisores esperan en PostgreSQL. Exigir un solo incremento y una sola fila actualizada entre ambos. |
 | R6 | Calcular las marcas al cerrar. Delegarlo al proceso periódico perdería los casos resueltos entre revisiones. |
 
 ## Cierre y límites

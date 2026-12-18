@@ -18,3 +18,7 @@ Desglose para revisión de la implementación local. Cada tarea es crítica para
 | R4 | `test_r4_simultaneos_y_tope` |
 | R5 | `test_r5_idempotencia`, `test_r5_flujo_completo_desde_api` |
 | R6 | `test_r6_cerrado` |
+
+## Revisión del 18/12
+
+R2 aceptaba una respuesta rechazada y R5 podía pasar con dos revisiones en serie. Ahora se comprueba la fecha de la respuesta aceptada y la espera simultánea de ambos revisores por el mismo ticket. La prueba `test_reloj_reintenta` inicia el reloj desde la API y simula un fallo transitorio. Pasaron las ocho pruebas y tres repeticiones adicionales de R5 en PostgreSQL.
