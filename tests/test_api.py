@@ -21,7 +21,9 @@ def crear(client, datos, **changes):
 
 def test_r1_crea_y_devuelve_todos_los_campos(client, datos, engine):
     ticket = crear(client, datos)
-    assert set(ticket) == set(datos) | {"id", "estado", "nivel", "asignado"}
+    assert set(ticket) == set(datos) | {
+        "id", "estado", "nivel", "asignado", "vence_primera_respuesta_en", "vence_resolucion_en",
+    }
     assert {key: ticket[key] for key in datos} == datos
     stored = filas(engine)
     assert len(stored) == 1
@@ -40,6 +42,9 @@ def test_r2_identificador_estado_nivel_y_sin_asignar(client, datos):
 @pytest.mark.parametrize("extra", [
     {"id": str(uuid4())}, {"estado": "cerrado"}, {"nivel": 3},
     {"asignado": "persona"}, {"otro": "valor"},
+    {"vence_primera_respuesta_en": "2026-12-01T00:00:00Z"},
+    {"vence_resolucion_en": "2026-12-02T00:00:00Z"},
+    {"vence_primera_respuesta_en": "2026-12-01T00:00:00Z", "vence_resolucion_en": "2026-12-02T00:00:00Z"},
 ])
 def test_r2_campos_del_servidor_en_entrada(client, datos, engine, extra):
     assert client.post("/tickets", json={**datos, **extra}).status_code == 422
@@ -147,8 +152,10 @@ def test_r9_desempate_estable(client, datos, engine):
     tickets = [crear(client, datos) for _ in range(3)]
     with engine.begin() as connection:
         connection.execute(text("UPDATE tickets SET creado_en = '2026-01-01T00:00:00Z'"))
-    assert client.get("/tickets").json() == tickets[::-1]
-    assert client.get("/tickets", params={"cliente": "ACME"}).json() == tickets[::-1]
+    # Los vencimientos dependen del instante que acabamos de igualar.
+    esperados = [client.get(f"/tickets/{ticket['id']}").json() for ticket in reversed(tickets)]
+    assert client.get("/tickets").json() == esperados
+    assert client.get("/tickets", params={"cliente": "ACME"}).json() == esperados
 
 
 FILTERS = {"estado": "abierto", "prioridad": "alta", "cliente": "ACME"}

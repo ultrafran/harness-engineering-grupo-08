@@ -8,7 +8,7 @@ La fase en curso es la primera casilla sin marcar.
 
 ## Camino a MDA-6
 
-- [ ] [MDA-4](../README.md#historias-cargadas-en-jira) SLA por prioridad: vencimientos de primera respuesta y de resolución
+- [ ] [MDA-4](../README.md#historias-cargadas-en-jira) SLA por prioridad: vencimientos de primera respuesta y de resolución → [spec](004-sla-por-prioridad/spec.md)
 - [ ] [MDA-5](../README.md#historias-cargadas-en-jira) Escalar de nivel (1, 2 y 3)
 - [ ] [MDA-6](../README.md#historias-cargadas-en-jira) SLA vencido: marcar el ticket y escalarlo
 

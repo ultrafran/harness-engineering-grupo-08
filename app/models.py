@@ -5,6 +5,8 @@ from uuid import UUID, uuid4
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, Identity, Text, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from app.sla import vencimientos
+
 
 class Base(DeclarativeBase):
     pass
@@ -31,3 +33,11 @@ class Ticket(Base):
     asignado: Mapped[str | None] = mapped_column(Text, nullable=True)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())
     secuencia: Mapped[int] = mapped_column(BigInteger, Identity(), unique=True)
+
+    @property
+    def vence_primera_respuesta_en(self) -> datetime:
+        return vencimientos(self.prioridad, self.creado_en).primera_respuesta
+
+    @property
+    def vence_resolucion_en(self) -> datetime:
+        return vencimientos(self.prioridad, self.creado_en).resolucion

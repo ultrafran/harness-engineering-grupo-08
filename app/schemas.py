@@ -2,7 +2,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, StrictStr
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, StrictStr
 
 Prioridad = Literal["baja", "media", "alta", "urgente"]
 
@@ -40,3 +40,5 @@ class TicketOut(BaseModel):
     estado: Literal["abierto"]
     nivel: Literal[1]
     asignado: None
+    vence_primera_respuesta_en: AwareDatetime
+    vence_resolucion_en: AwareDatetime
