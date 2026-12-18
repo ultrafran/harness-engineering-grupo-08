@@ -5,10 +5,10 @@ Lee specs/backlog.md. Para cada fase tachada ([x]) busca su spec y exige un test
 cada criterio R<n>. Si falta alguno, sale con 1: la casilla dice «terminado» y los tests no.
 Las fases sin tachar no frenan: se informa su cobertura como aviso.
 
-Es el mismo chequeo de nombres que hace cerrar-fase (verificar_cierre.py), corrido en el CI para
-todos y no solo cuando alguien se acuerda de llamar la skill. Vincula por nombre: que el test de
-verdad cubra el criterio lo sigue mirando una persona en el PR.
+En la suite de aplicación, pytest -p gates.trazabilidad exige además una ejecución aprobada
+por criterio. Que la aserción pruebe el comportamiento lo revisa una persona en el PR.
 """
+import ast
 import os
 import re
 import sys
@@ -19,7 +19,7 @@ FASE = re.compile(r"^\s*[-*]\s+\[(?P<marca>[ xX])\]\s+(?P<resto>.*)$", re.M)
 CLAVE = re.compile(r"MDA-\d+", re.I)
 LINK_SPEC = re.compile(r"\]\(([^)]*spec\.md)\)")
 CRITERIO = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?R(\d+)(?:\*\*|\s*[.:)–—-])", re.M | re.I)
-TEST_POR_NOMBRE = re.compile(r"^\s*(?:async\s+)?def\s+test_r(\d+)(?:_|\()", re.M | re.I)
+TEST_POR_NOMBRE = re.compile(r"test_r(\d+)(?:_|$)")
 
 
 def anotar(nivel, mensaje):
@@ -57,14 +57,20 @@ def tests_por_criterio(clave):
     archivo = Path(f"tests/test_mda{numero}.py")
     if not archivo.is_file():
         return set()
-    return {int(n) for n in TEST_POR_NOMBRE.findall(archivo.read_text(encoding="utf-8"))}
+    modulo = ast.parse(archivo.read_text(encoding="utf-8"), filename=str(archivo))
+    return {
+        int(nombre[1]) for funcion in modulo.body
+        if isinstance(funcion, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and (nombre := TEST_POR_NOMBRE.match(funcion.name))
+        and any(isinstance(nodo, ast.Assert) for nodo in ast.walk(funcion))
+    }
 
 
 def lista(numeros):
     return ", ".join(f"R{n}" for n in sorted(numeros)) or "ninguno"
 
 
-def main():
+def main(aprobados=None):
     if not BACKLOG.exists():
         anotar("error", "Falta specs/backlog.md")
         return 1
@@ -93,13 +99,15 @@ def main():
             continue
         criterios = {int(n) for n in CRITERIO.findall(spec.read_text(encoding="utf-8", errors="ignore"))}
         cubiertos = tests_por_criterio(clave)
+        if aprobados is not None:
+            cubiertos &= aprobados.get(clave, set())
         if tachada and not criterios:
             anotar("error", f"{clave} sin criterios")
             fallas += 1
             continue
         faltan = criterios - cubiertos
         if tachada and faltan:
-            anotar("error", f"{clave} está tachada y le faltan tests: {lista(faltan)}.")
+            anotar("error", f"{clave} sin prueba válida para {lista(faltan)}. Revisar nombre, assert y ejecución.")
             fallas += 1
         elif tachada:
             print(f"{clave}: tachada, {len(criterios)} criterios con test.")
@@ -109,6 +117,36 @@ def main():
         elif criterios:
             anotar("notice", f"{clave} (sin tachar): con test {lista(criterios - faltan)}; sin test {lista(faltan)}.")
     return 1 if fallas else 0
+
+
+class Resultados:
+    """Verificar la suite real, incluso si otra variante del mismo criterio pasó."""
+
+    def __init__(self):
+        self.aprobados = {}
+        self.omitidos = set()
+
+    def pytest_runtest_logreport(self, report):
+        caso = re.match(r"tests/test_mda(\d+)\.py::test_r(\d+)(?:_|\[|$)", report.nodeid)
+        if not caso:
+            return
+        clave, criterio = f"MDA-{caso[1]}", int(caso[2])
+        if report.skipped or hasattr(report, "wasxfail"):
+            self.omitidos.add((clave, criterio))
+        elif report.when == "call" and report.passed:
+            self.aprobados.setdefault(clave, set()).add(criterio)
+
+    def pytest_sessionfinish(self, session, exitstatus):
+        if exitstatus:
+            return
+        for clave, criterio in sorted(self.omitidos):
+            anotar("error", f"{clave} R{criterio} tiene una prueba omitida o marcada xfail.")
+        if main(self.aprobados) or self.omitidos:
+            session.exitstatus = 1
+
+
+def pytest_configure(config):
+    config.pluginmanager.register(Resultados())
 
 
 if __name__ == "__main__":

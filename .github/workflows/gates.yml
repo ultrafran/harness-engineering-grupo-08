@@ -58,7 +58,7 @@ jobs:
       - name: Integración y cobertura con PostgreSQL aislado
         run: |
           if test -d app || test -d tests || grep -Fq '[x]' specs/backlog.md; then
-            docker compose run --build --rm tests
+            docker compose run --build --rm -e 'PYTEST_ADDOPTS=-p gates.trazabilidad' tests
           else
             echo "Preparación sin código de producto. Solo se verificó el kit."
           fi
