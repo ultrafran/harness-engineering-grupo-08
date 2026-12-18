@@ -14,6 +14,12 @@ from .reportes import resumen
 from .sla import periodico, revisar
 
 Texto = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\x00]*[^\s\x00][^\x00]*$")]
+Cliente = Annotated[Texto, StringConstraints(strip_whitespace=True)]
+# PostgreSQL btrim usa solo el espacio común por defecto. Incluir los blancos Unicode
+# que admite la validación para que el filtro alcance también los registros anteriores.
+BLANCOS = " \t\n\r\f\v\u0085\u00a0\u1680\u2028\u2029\u202f\u205f\u3000" + "".join(
+    chr(n) for n in range(0x2000, 0x200B)
+)
 Prioridad = Literal["baja", "media", "alta", "urgente"]
 Estado = Literal["abierto", "cerrado"]
 
@@ -23,7 +29,7 @@ class Entrada(BaseModel):
 
 
 class Alta(Entrada):
-    cliente: Texto
+    cliente: Cliente
     nombre: Texto
     contacto: Texto
     categoria: Texto
@@ -71,14 +77,14 @@ def consultar(ticket_id: UUID):
 
 @app.get("/tickets")
 def listar(estado: Estado | None = None, prioridad: Prioridad | None = None,
-           cliente: Texto | None = None):
+           cliente: Cliente | None = None):
     with conectar() as db:
         filas = db.execute(
             """SELECT * FROM tickets WHERE (%(estado)s::text IS NULL OR estado = %(estado)s)
                AND (%(prioridad)s::text IS NULL OR prioridad = %(prioridad)s)
-               AND (%(cliente)s::text IS NULL OR cliente = %(cliente)s)
+               AND (%(cliente)s::text IS NULL OR btrim(cliente, %(blancos)s) = %(cliente)s)
                ORDER BY orden DESC""",
-            {"estado": estado, "prioridad": prioridad, "cliente": cliente},
+            {"estado": estado, "prioridad": prioridad, "cliente": cliente, "blancos": BLANCOS},
         )
         return [publico(t) for t in filas]
 

@@ -9,7 +9,7 @@ Con Docker Compose desde la raíz del repo, usar `docker compose up --build -d a
 | Método y ruta | Entrada y resultado |
 |---|---|
 | POST /tickets | Cuerpo del ejemplo. Devuelve el ticket creado y sus plazos. |
-| GET /tickets | Filtros opcionales estado, prioridad y cliente por coincidencia exacta. |
+| GET /tickets | Filtros opcionales por estado, prioridad y cliente. Al crear y buscar se quitan los espacios exteriores del cliente. Se respetan mayúsculas y espacios internos. Un filtro de cliente vacío devuelve 422. |
 | GET /tickets/{id} | Detalle con historial de respuestas y vencimientos. |
 | PUT /tickets/{id}/asignacion | `{"responsable":"Soporte A"}` |
 | POST /tickets/{id}/respuestas | `{"texto":"Estamos revisando"}`. Requiere asignación. |

@@ -7,7 +7,7 @@ Desglose para revisión de la implementación local. Cada tarea es crítica para
 - [x] **T3 · R7–R8** · Consultar por identificador. Dependencia previa — T1.
 - [x] **T4 · R9–R12** · Ordenar y combinar filtros. Dependencia previa — T1.
 - [x] **T5 · R13** · Comprobar logs de alta y errores. Dependencia previa — T2.
-- [ ] **T6 · R1, R11 y R12** · Unificar el recorte de cliente al crear y filtrar. Dependencias — T1 y T4. Antes del cambio fallaron los tres casos de espacios exteriores, incluido el de un ticket ya guardado. Pasaron los otros veinte.
+- [x] **T6 · R1, R11 y R12** · Unificar el recorte de cliente al crear y filtrar. Dependencias — T1 y T4. Antes del cambio fallaron los tres casos de espacios exteriores, incluido el de un ticket ya guardado. Con la validación compartida y el recorte al comparar pasaron los 23 casos en PostgreSQL.
 
 ## Evidencia por criterio
 

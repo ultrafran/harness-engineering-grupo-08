@@ -65,8 +65,30 @@ def test_r11_coincidencia_exacta(api, crear):
     assert api.get("/tickets?cliente=acme").json() == []
 
 
+def test_r1_cliente_sin_espacios_exteriores(api, crear):
+    t = crear(cliente=" \tACME  Sur  ")
+    assert t["cliente"] == "ACME  Sur"
+    assert api.get("/tickets", params={"cliente": "ACME  Sur"}).json() == [t]
+    assert api.get("/tickets", params={"cliente": "ACME Sur"}).json() == []
+
+
+def test_r11_filtro_con_espacios(api, crear):
+    t = crear()
+    assert api.get("/tickets", params={"cliente": "\u00a0 ACME \t"}).json() == [t]
+    assert api.get("/tickets", params={"cliente": " acme "}).json() == []
+
+
+def test_r11_cliente_guardado_antes_del_recorte(api, crear):
+    from app.db import conectar
+
+    t = crear()
+    with conectar() as db:
+        db.execute("UPDATE tickets SET cliente = %s WHERE id = %s", ("\u00a0 ACME \t", t["id"]))
+    assert [item["id"] for item in api.get("/tickets?cliente=ACME").json()] == [t["id"]]
+
+
 def test_r12_filtros_invalidos(api):
-    for filtro in ["estado=invalido", "prioridad=otra"]:
+    for filtro in ["estado=invalido", "prioridad=otra", "cliente=", "cliente=%20%20"]:
         assert api.get("/tickets?" + filtro).status_code == 422
 
 
