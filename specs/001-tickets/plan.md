@@ -9,8 +9,12 @@ Implementar POST /tickets, GET /tickets/{id} y GET /tickets con FastAPI y psycop
 | R1–R3 | UUID y secuencia separan identidad pública y orden. No exponer el contador interno. |
 | R4–R6 | Rechazar entradas inválidas antes de escribir. Descartar normalizar el contacto porque admite texto libre. |
 | R7–R8 | Separar UUID inválido (422) de válido ausente (404). Evitar que ambos terminen en el mismo error. |
-| R9–R12 | Usar secuencia de alta en vez de fecha sola para desempatar. Combinar filtros en la consulta para conservar la igualdad exacta. |
+| R9–R12 | Desempatar por secuencia de alta. Combinar filtros en la consulta y devolver 422 si el cliente está presente pero queda vacío. |
 | R13 | Registrar solo el identificador. Excluir el cuerpo completo para no divulgar nombre y contacto. |
+
+## Ajuste de R1 y R11 · 18/12
+
+Usar la misma validación de cliente al crear y buscar. Quitar espacios exteriores, conservar el texto interno y distinguir mayúsculas. Comparar también con el cliente guardado sin espacios exteriores, para encontrar datos anteriores sin reescribirlos. No transformar el nombre, el contacto ni los demás campos.
 
 ## Cierre y límites
 
