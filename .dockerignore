@@ -5,3 +5,9 @@
 .coverage*
 .pytest_cache
 .ruff_cache
+**/01-correos
+**/transcripciones
+**/*.[vV][tT][tT]
+**/*.[eE][mM][lL]
+**/*.[mM][bB][oO][xX]
+**/*.[mM][sS][gG]

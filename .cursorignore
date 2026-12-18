@@ -6,3 +6,9 @@
 secrets/
 *.pem
 *.key
+01-correos/
+transcripciones/
+*.vtt
+*.eml
+*.mbox
+*.msg

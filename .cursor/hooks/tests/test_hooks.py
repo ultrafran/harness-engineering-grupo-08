@@ -77,7 +77,10 @@ def test_comandos_por_stdin_falla_cerrado_con_json_roto():
     assert json.loads(resultado.stdout)["permission"] == "deny"
 
 
-@pytest.mark.parametrize("ruta", ["grupo.VTT", "correo.eml", r"C:\curso\01-correos\aviso.md"])
+@pytest.mark.parametrize("ruta", [
+    "grupo.VTT", "correo.eml", r"C:\curso\01-correos\aviso.md",
+    r"C:\curso\03-clases\TRANSCRIPCIONES\01.md", "transcripciones/04.md",
+])
 def test_privacidad_rechaza_fuentes(ruta):
     assert correr("privacidad.py", {"file_path": ruta})["permission"] == "deny"
 

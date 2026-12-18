@@ -6,7 +6,8 @@ from pathlib import PurePosixPath
 
 def verificar(evento):
     ruta = PurePosixPath(evento["file_path"].replace("\\", "/").casefold())
-    if ruta.suffix in {".vtt", ".eml", ".mbox", ".msg"} or "01-correos" in ruta.parts:
+    if (ruta.suffix in {".vtt", ".eml", ".mbox", ".msg"}
+            or {"01-correos", "transcripciones"}.intersection(ruta.parts)):
         return {"permission": "deny", "user_message": "Usá un ejemplo sintético en lugar del original."}
     return {"permission": "allow"}
 
