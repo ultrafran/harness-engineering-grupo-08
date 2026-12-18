@@ -1,34 +1,29 @@
-# Guía de revisión · Grupo 8
+# Qué se revisó en la prueba de concepto
 
-## Orden de integración propuesto
+**18/12/2026 · `experimental/mesa-de-ayuda`**. El objetivo es mostrar cómo se trabajaron las siete historias con Codex y qué problemas detectó una segunda revisión. El grupo eligió continuar su implementación a mano. Esta muestra tiene un historial propio desde `25c1046` y se puede ejecutar sin traer otras ramas.
 
-El destino de cada PR es main de [ultrafran/harness-engineering-grupo-08](https://github.com/ultrafran/harness-engineering-grupo-08). Esta guía supone que se conserva la historia de commits al integrar cada rama. No hay PR ni aprobaciones acreditadas en este documento.
+## Casos señalados en las clases 1 a 4
 
-**Empezar por grupo08/preparacion.** El commit 494e30b corrige el flujo docente que intentaba ejecutar la suite fuera de PostgreSQL. La preparación ejecuta el kit aun sin aplicación. Cuando aparecen app, tests o fases completadas, el workflow exige pruebas de integración y cobertura en Compose. Las ramas intermedias se crearon antes de ese ajuste. Ejecutar las verificaciones sobre el resultado de combinar cada fase con la base actualizada. Abrir el PR siguiente después de integrar el anterior.
+| Riesgo | Qué se comprobó y qué cambió |
+|---|---|
+| Aceptar una decisión de producto sin discutirla | Se consultó el caso del cliente con espacios. La persona a cargo de la prueba decidió recortar los extremos al crear y filtrar, conservando mayúsculas y espacios internos. Tres pruebas fallaron antes del ajuste. El [spec](../specs/001-tickets/spec.md), el plan y las tareas quedaron registrados en `21ef32f` antes del cambio de código en `61fec45`. Pasaron los 23 casos de la fase. |
+| Probar privacidad sin producir ningún log | [R13](../tests/test_mda1.py) exige un mensaje real de alta antes de verificar que nombre y contacto estén ausentes. El rechazo de campos adicionales tampoco los devuelve. Se conserva este criterio a pesar del descuento por tamaño de la fase. |
+| Dar por bueno un rechazo por la causa equivocada | En [MDA-2](../tests/test_mda2.py) se prueba texto vacío con responsable ya asignado. En [MDA-3](../tests/test_mda3.py) el ticket cerrado tiene responsable, de modo que el rechazo de una respuesta se debe al cierre. También se conserva el historial. |
+| Tener una prueba por nombre sin probar el caso | [MDA-4](../tests/test_mda4.py) comprueba dos asignaciones antes de responder. [MDA-5](../tests/test_mda5.py) prueba el tope y el cierre. [MDA-7](../tests/test_mda7.py) lleva un ticket al nivel 3 y verifica el contador antes y después del cierre. |
+| Aceptar una respuesta tardía que nunca se guardó | En [MDA-6](../tests/test_mda6.py) se exige que la respuesta se guarde correctamente y se compara su fecha con el vencimiento. Se prueba el arranque de la tarea periódica desde la API y el reintento ante un fallo de base. |
+| Confundir dos ejecuciones en serie con concurrencia | Una tercera transacción retiene la fila. La prueba observa en PostgreSQL las dos escrituras esperando, libera la fila y exige una actualización en total. Tres repeticiones adicionales dieron el mismo resultado. |
+| Dejar una fase marcada con tests omitidos | El [control de trazabilidad](../gates/trazabilidad.py) vincula archivo, criterio, aserción y resultado de pytest. En `5846ecd` se cubren cuatro falsos positivos reproducidos antes de la corrección. Una prueba vacía, un nombre dentro de un texto, una omisión o una variante salteada hacen fallar la verificación. Una persona debe revisar la calidad de las aserciones. |
+| Depender de instrucciones sin comprobar el bloqueo | El [hook de privacidad](../.cursor/hooks/privacidad.py) permitía transcripciones en Markdown. Dos casos fallaron antes de corregirlo. Los seis casos de privacidad ahora pasan. Queda probar la activación en el editor. |
+| Copiar la constitución en las instrucciones o avanzar del spec al código sin revisión | [AGENTS.md](../AGENTS.md) tiene cinco secciones y remite a la constitución. La [guía para iniciar fases](../.agents/skills/iniciar-fase/SKILL.md) pide detenerse para validar el spec y revisar el tamaño antes de planificar. El historial inicial no acredita ese paso para las siete fases. |
 
-| Orden | Rama | Matriz de criterios y pruebas | Pruebas de API en la simulación |
-|---|---|---|---:|
-| 1 | grupo08/preparacion | Constitución, backlog, spec 001 y kit | Sin aplicación |
-| 2 | MDA-1-tickets-g08 | [Tickets](../specs/001-tickets/tasks.md) | 17 |
-| 3 | MDA-2-respuestas-g08 | [Respuestas](../specs/002-respuestas/tasks.md) | 20 |
-| 4 | MDA-3-cierre-g08 | [Cierre](../specs/003-cierre/tasks.md) | 23 |
-| 5 | MDA-4-sla-g08 | [Plazos](../specs/004-sla/tasks.md) | 28 |
-| 6 | MDA-5-niveles-g08 | [Escalamiento](../specs/005-niveles/tasks.md) | 30 |
-| 7 | MDA-6-vencimientos-g08 | [Vencimientos](../specs/006-vencimientos/tasks.md) | 37 |
-| 8 | MDA-7-reportes-g08 | [Reportes](../specs/007-reportes/tasks.md) | 40 |
-| 9 | grupo08/entrega | [Caso SDD](caso-sdd.md) y [checklist](checklist-harness-seguro.md) | 44 |
+## Evidencia reproducible
 
-Las cantidades son acumuladas. Se probaron copias temporales de cada árbol combinado con la preparación y una base nueva por fase. Las matrices enlazadas reflejan la revisión final. Las pruebas adicionales de MDA-1 y MDA-6 del commit a73f57f están incorporadas a la entrega. La rama auxiliar MDA-6-revision-g08 ya está contenida en ella.
+Ejecutar los [comandos del README](../README.md#verificar-el-proyecto). En la base efímera recién creada pasaron 47 pruebas de aplicación y se ejecutaron los 32 criterios. La cobertura de líneas de `app` fue 100 %. Al repetir sobre el mismo esquema fue 99,26 % porque las migraciones ya se habían aplicado. El umbral es 80 %. El kit aprobó 68 pruebas y 4 subpruebas. La eval dio 80/100 para MDA-1 y 100/100 para las otras seis.
 
-El ejercicio de herramientas y gates se distribuyó entre preparación y entrega. No hay un PR independiente de gates. Consultar al equipo docente si exige esa separación. Para revisar las diferencias usar los commits de las fases en el [caso](caso-sdd.md).
+La ejecución usó Docker Compose 5.5.1, Python 3.12.16, PostgreSQL 16.15, FastAPI 0.168.1, Pydantic 2.14.4, psycopg 3.3.10, Uvicorn 0.57.0 y pytest 9.2.0. `pip check` no informó incompatibilidades. Son versiones observadas. Las dependencias admiten rangos y las imágenes usan etiquetas móviles. Starlette 1.10.0 avisó que el uso de httpx 0.29.0 con TestClient está deprecado.
 
-## Qué adjuntar a cada PR
+## Límites de la comparación
 
-1. Historia, enlace a spec, plan y tareas. Copiar la matriz de IDs y tests de la fase pertinente, con los nombres presentes en esa revisión.
-2. Resultado de las comprobaciones, hallazgos iniciales y cómo se resolvieron. Revisar el resumen de la eval, el escaneo de secretos, la trazabilidad, los tests y la cobertura. Verificar que no se omitieron pasos.
-3. Decisiones humanas y del agente, alternativas descartadas y preguntas pendientes. Registrar un cambio de prioridad o justificar que se mantiene el orden.
-4. Identidad del revisor independiente, observaciones, correcciones, aprobación y commit de merge. Conservar enlaces permanentes. Comprobar qué controles son obligatorios en el fork.
-
-## Salida del ejercicio
-
-El responsable del fork verifica el enlace en la planilla, la habilitación de Actions y la protección de main. El equipo confirma las reglas de negocio, valida el hook en el editor y adjunta el PR de MDA-6 y los resultados finales al caso. Para el envío, revisar que el caso y el checklist se puedan abrir desde Drive y que los enlaces referencien el repositorio compartido. No incluir mensajes privados ni datos reales.
+- Las casillas del [backlog](../specs/backlog.md) indican verificación local. El historial inicial concentra los commits en una identidad, sin una revisión humana por cada fase ni un ciclo de commit por tarea acreditados. Las inspecciones automáticas no cuentan como aprobación del grupo.
+- MDA-1 conserva trece criterios de referencia. Para una fase futura se propone separar alta y consulta si el alcance crece. La demo lista todos los tickets según R9 y R10. Para mayor volumen, el tamaño de página y los filtros corresponden a una historia nueva que requiere definición de producto y UX.
+- Las reglas de SLA y autoría de respuestas son supuestos de la prueba. Las decisiones de esta rama son independientes de la implementación que el grupo lleva en su rama principal.

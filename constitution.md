@@ -1,4 +1,4 @@
-# Mesa de Ayuda · Grupo 8 VMS
+# Mesa de Ayuda · Acuerdos de la prueba de concepto
 
 ## Producto
 Soporte registra, asigna, responde y resuelve tickets. Operaciones consulta carga y cumplimiento. Ingeniería mantiene una API FastAPI con PostgreSQL, Python 3.12, pytest y Docker Compose. Solo se admite información ficticia en este entorno de práctica.
@@ -10,4 +10,4 @@ Soporte registra, asigna, responde y resuelve tickets. Operaciones consulta carg
 - Probar el contrato de la API contra PostgreSQL real y exigir al menos 80 % de cobertura de líneas de app. Medir también aislamiento, concurrencia y persistencia. No se requiere autenticación para la demo local.
 
 ## Flujo
-Una rama por historia con especificación EARS, plan y tareas antes de implementar. La casilla del backlog registra implementación y verificación local. Registrar aparte revisión humana, CI y merge en el fork. El grupo debe revisar las decisiones antes de integrarlas. El agente no se aprueba a sí mismo.
+Cada historia parte de una especificación EARS, plan y tareas. La casilla del backlog registra implementación y verificación local. La rama experimental reúne las siete historias como ejemplo independiente. Las propuestas solo pasan al desarrollo del grupo si sus integrantes eligen retomarlas, con revisión humana, CI y PR propios. El agente no se aprueba a sí mismo.

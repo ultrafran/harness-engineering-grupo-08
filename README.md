@@ -1,10 +1,14 @@
-# Mesa de Ayuda
+# Mesa de Ayuda · Prueba de concepto con Codex
 
-API del grupo 8 para gestionar tickets de soporte con SLA y escalamiento. Las siete historias se desarrollaron en ramas locales encadenadas. La rama acumulada es `grupo08/entrega`.
+**Rama independiente `experimental/mesa-de-ayuda`.** El grupo decidió continuar la implementación a mano en su propio flujo de trabajo. Acá se conserva el experimento con Codex para poder comparar cómo se resolvieron las siete historias, desde el alta de un ticket hasta los reportes. La entrega del grupo se prepara por separado.
+
+Esta rama parte de `25c1046` y reúne el código, las pruebas y el historial de las siete fases. Alcanza con descargar esta rama para reproducir la muestra. Se mantiene fuera del circuito de PR a `main`.
+
+Para recorrer la prueba de concepto en cinco minutos, empezar por el [caso de SLA vencido](docs/caso-sdd.md) y la [revisión de los errores señalados en clase](docs/revision.md).
 
 ## Ejecutar la aplicación
 
-Con Docker Compose desde la raíz del repo, usar `docker compose up --build -d api` y abrir [Swagger](http://127.0.0.1:8000/docs). Se puede cambiar API_PORT en el entorno. La base no publica puertos y conserva el volumen datos. Para detener la aplicación, usar `docker compose down`. El ejemplo usa credenciales ficticias locales y carece de autenticación. Mantenerlo en localhost.
+Con Docker Compose desde la raíz, usar `docker compose up --build -d api` y abrir [Swagger](http://127.0.0.1:8018/docs). El proyecto `mesa-ayuda-experimental` usa su propio volumen y el puerto local 8018, configurable mediante `API_PORT`. Para detenerlo, usar `docker compose down`. El ejemplo usa credenciales ficticias locales y carece de autenticación. Usar solo datos de prueba.
 
 | Método y ruta | Entrada y resultado |
 |---|---|
@@ -29,7 +33,7 @@ Con Docker Compose desde la raíz del repo, usar `docker compose up --build -d a
 }
 ```
 
-[Orden de revisión de ramas](docs/revision.md) · [Decisiones y adopción](docs/adopcion.md) · [Plantilla reutilizable](docs/plantilla-fase.md)
+[Revisión de la muestra](docs/revision.md) · [Decisiones y adopción](docs/adopcion.md) · [Plantilla reutilizable](docs/plantilla-fase.md)
 
 ## Verificar el proyecto
 
@@ -48,7 +52,7 @@ python -m pytest -q gates/tests evals/tests .cursor/hooks/tests .cursor/skills/c
 ruff check --select E,F,W --ignore E501 app tests gates evals .cursor
 ```
 
-[Acuerdos](constitution.md) · [Backlog](specs/backlog.md) · [Caso de entrega](docs/caso-sdd.md) · [Checklist](docs/checklist-harness-seguro.md) · [Origen y supuestos](docs/origen.md)
+[Acuerdos](constitution.md) · [Backlog](specs/backlog.md) · [Caso de prueba](docs/caso-sdd.md) · [Checklist](docs/checklist-harness-seguro.md) · [Origen y supuestos](docs/origen.md)
 
 El material de la cursada que sigue describe el punto de partida y cómo instalar los kits en un fork vacío. Esta rama ya incorpora las adaptaciones del grupo.
 
@@ -75,6 +79,9 @@ Martín ya cargó estas historias. Las claves son las de Jira; el número no es 
 - **MDA-5** Escalar de nivel (1, 2 y 3).
 - **MDA-6** SLA vencido: marcar el ticket y escalarlo.
 - **MDA-7** Reportes para operaciones: abiertos por nivel y cumplimiento de SLA.
+
+<details>
+<summary>Material docente original para un fork vacío. La muestra ya está configurada.</summary>
 
 ## Cómo arranca cada grupo
 
@@ -164,3 +171,5 @@ del fork. Un gate en rojo es un hallazgo, no un error del kit.
 - `specs/NNN-<tema>/spec.md`: el spec de cada fase, antes de escribir código.
 
 Todos los datos del proyecto son sintéticos: no uses datos reales de personas ni de sistemas.
+
+</details>

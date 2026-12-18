@@ -1,7 +1,7 @@
 # Grupo 8 · Mesa de Ayuda
 
 ## Qué es
-API de soporte con plazos de respuesta y resolución. Consultar [constitución](constitution.md) para las reglas y [README](README.md) para las historias.
+Prueba de concepto en `experimental/mesa-de-ayuda`. El grupo lleva la entrega por separado. Mantener la muestra independiente de main. Consultar [constitución](constitution.md) para las reglas y [README](README.md) para las historias.
 
 ## Dónde está cada cosa
 El [backlog](specs/backlog.md) ordena las fases. Cada carpeta specs/NNN-tema contiene spec.md, plan.md y tasks.md. Los cambios de esquema se agregan en app/sql. La evidencia de entrega queda en docs.

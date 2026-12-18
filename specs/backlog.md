@@ -1,4 +1,6 @@
-# Backlog
+# Backlog experimental
+
+Estas casillas registran la implementación local con Codex. El grupo gestiona por separado el avance de su entrega.
 
 Fases en orden de implementación. Una historia por fase. Se revisa entre fase y fase.
 La fase en curso es la primera casilla sin marcar.

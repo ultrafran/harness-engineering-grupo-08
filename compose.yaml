@@ -1,3 +1,5 @@
+name: mesa-ayuda-experimental
+
 x-postgres: &postgres
   image: postgres:16-alpine
   environment:
@@ -27,7 +29,7 @@ services:
   api:
     <<: *app
     ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
+      - "127.0.0.1:${API_PORT:-8018}:8000"
   testdb:
     <<: *postgres
     profiles: [test]

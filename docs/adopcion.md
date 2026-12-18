@@ -1,4 +1,4 @@
-# Adopción del método · Grupo 8
+# Adopción del método · Prueba de concepto
 
 ## Cómo se usó el agente
 
@@ -7,7 +7,7 @@ El pedido fue rehacer los ejercicios en el fork nuevo, completar todas las fases
 | Origen | Decisión o límite |
 |---|---|
 | Consigna y referencias del ITBA | Siete historias, trabajo en ramas, datos sintéticos, caso completo y ocho controles. El kit aporta herramientas y la referencia de MDA-1. |
-| Pedido humano | Usar el fork reiniciado, trabajar las siete fases y conservar los cambios localmente. |
+| Decisiones humanas | Trabajar las siete fases y conservar la muestra aparte del desarrollo manual del grupo. Quitar espacios exteriores del cliente en alta y filtro sin alterar mayúsculas ni espacios internos. |
 | Propuestas de Codex | Caso integrador MDA-6, plazos de ejemplo, límite inclusivo, un incremento por revisión, cierre sin respuesta como incumplimiento y cálculo de indicadores sobre casos evaluables. |
 | Alternativas descartadas durante el desarrollo | Se sustituyó la lista en memoria por persistencia real. Se dejó de buscar pruebas por número global porque R1 de otra fase podía ocultar un faltante. Se conservó R13 aunque la eval de tamaño descuente puntos. |
 
