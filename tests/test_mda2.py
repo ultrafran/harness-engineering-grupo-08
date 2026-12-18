@@ -22,5 +22,7 @@ def test_r2_historial(api, ruta):
 
 def test_r3_sin_responsable(api, ruta):
     assert api.post(ruta + "/respuestas", json={"texto": "Hola"}).status_code == 409
+    assert api.put(ruta + "/asignacion", json={"responsable": "A"}).status_code == 200
     assert api.post(ruta + "/respuestas", json={"texto": " "}).status_code == 422
-    assert api.get(ruta).json()["respuestas"] == []
+    t = api.get(ruta).json()
+    assert t["respuestas"] == [] and t["primera_respuesta"] is None
