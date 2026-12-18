@@ -15,7 +15,14 @@ def test_r1_vencimientos(crear, prioridad, primera, total):
 
 def test_r2_estables(api, ruta):
     antes = api.get(ruta).json()
-    api.put(ruta + "/asignacion", json={"responsable": "A"})
-    t = api.post(ruta + "/respuestas", json={"texto": "Revisando"}).json()
-    for campo in ("vence_respuesta", "vence_resolucion"):
-        assert t[campo] == antes[campo]
+    plazos = ("vence_respuesta", "vence_resolucion")
+    for nombre in ("A", "B"):
+        cambio = api.put(ruta + "/asignacion", json={"responsable": nombre})
+        assert cambio.status_code == 200
+        assert cambio.json()["asignado"] == nombre
+        for campo in plazos:
+            assert cambio.json()[campo] == antes[campo]
+    respuesta = api.post(ruta + "/respuestas", json={"texto": "Revisando"})
+    assert respuesta.status_code == 201
+    for campo in plazos:
+        assert respuesta.json()[campo] == antes[campo]
