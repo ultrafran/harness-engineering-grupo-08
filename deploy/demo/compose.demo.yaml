@@ -1,0 +1,9 @@
+services:
+  api:
+    restart: unless-stopped
+    networks: [default, web]
+  db:
+    restart: unless-stopped
+networks:
+  web:
+    internal: true

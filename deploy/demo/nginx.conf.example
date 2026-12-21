@@ -1,0 +1,22 @@
+# Insertar dentro de server. Reemplazar demo.example.org por el dominio del túnel.
+# Requiere resolver 127.0.0.11 en Nginx dentro de Docker.
+# Quitar el set y el primer bloque if para recuperar la portada anterior.
+set $mesa_page "$host:$request_method:$uri";
+if ($mesa_page ~ "^demo[.]example[.]org:(GET|HEAD):/$") {
+    return 302 https://demo.example.org/mesa-g08/;
+}
+
+location = /mesa-g08 { return 302 https://demo.example.org/mesa-g08/; }
+location ^~ /mesa-g08/ {
+    if ($host != demo.example.org) { return 404; }
+    client_max_body_size 64k;
+    add_header Cache-Control "no-store" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'" always;
+    proxy_set_header Cookie "";
+    proxy_set_header Authorization "";
+    proxy_hide_header Set-Cookie;
+    set $mesa_origin mesa-g08-api-1:8000;
+    rewrite ^/mesa-g08/(.*)$ /$1 break;
+    proxy_pass http://$mesa_origin;
+}

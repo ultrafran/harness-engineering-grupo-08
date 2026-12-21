@@ -27,3 +27,7 @@ La ejecución usó Docker Compose 5.5.1, Python 3.12.16, PostgreSQL 16.15, FastA
 - Las casillas del [backlog](../specs/backlog.md) indican verificación local. El historial inicial concentra los commits en una identidad, sin una revisión humana por cada fase ni un ciclo de commit por tarea acreditados. Las inspecciones automáticas no cuentan como aprobación del grupo.
 - MDA-1 conserva trece criterios de referencia. Para una fase futura se propone separar alta y consulta si el alcance crece. La demo lista todos los tickets según R9 y R10. Para mayor volumen, el tamaño de página y los filtros corresponden a una historia nueva que requiere definición de producto y UX.
 - Las reglas de SLA y autoría de respuestas son supuestos de la prueba. Las decisiones de esta rama son independientes de la implementación que el grupo lleva en su rama principal.
+
+## Bandeja web de la demo
+
+La prueba test_r9_bandeja_web inicialmente recibió 404 en la raíz. FastAPI ahora entrega la bandeja y sus recursos desde app/ui. La suite pasó con 48 pruebas y 99,30 % de cobertura de Python. En el navegador se verificaron el listado, el detalle de un urgente y los reportes. Se cargaron ocho ejemplos ficticios por API en cada entorno. Se verificó que la portada pública redirige a /mesa-g08/ y que la bandeja y los reportes funcionan detrás del túnel.

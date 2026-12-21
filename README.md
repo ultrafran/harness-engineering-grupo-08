@@ -8,7 +8,7 @@ Para recorrer la prueba de concepto en cinco minutos, empezar por el [caso de SL
 
 ## Ejecutar la aplicación
 
-Con Docker Compose desde la raíz, usar `docker compose up --build -d api` y abrir [Swagger](http://127.0.0.1:8018/docs). El proyecto `mesa-ayuda-experimental` usa su propio volumen y el puerto local 8018, configurable mediante `API_PORT`. Para detenerlo, usar `docker compose down`. El ejemplo usa credenciales ficticias locales y carece de autenticación. Usar solo datos de prueba.
+Con Docker Compose desde la raíz, usar `docker compose up --build -d api` y abrir la [bandeja de tickets](http://127.0.0.1:8018/) o [Swagger](http://127.0.0.1:8018/docs). El proyecto `mesa-ayuda-experimental` usa su propio volumen y el puerto local 8018, configurable mediante `API_PORT`. Para detenerlo, usar `docker compose down`. El ejemplo usa credenciales ficticias locales y carece de autenticación. Usar solo datos de prueba.
 
 | Método y ruta | Entrada y resultado |
 |---|---|
@@ -173,3 +173,11 @@ del fork. Un gate en rojo es un hallazgo, no un error del kit.
 Todos los datos del proyecto son sintéticos: no uses datos reales de personas ni de sistemas.
 
 </details>
+
+## Reproducir la demo
+
+Con la API en el puerto local 8018, ejecutar desde la raíz `python deploy/demo/ejemplo.py` para cargar ocho tickets ficticios. El script se detiene si ya hay tickets. La demo permite consultar y modificar todos los casos sin autenticación.
+
+Para servir la bandeja detrás del túnel de Cloudflare, configurar una contraseña propia en POSTGRES_PASSWORD fuera del repositorio. Ejecutar `docker compose -p mesa-g08 -f compose.yaml -f deploy/demo/compose.demo.yaml up --build -d api`. Conectar el contenedor de Nginx a la red externa `mesa-g08_web` desde su proyecto Compose o con `docker network connect mesa-g08_web NOMBRE_DEL_PROXY`. Repetir la conexión manual si se recrea el proxy.
+
+Adaptar [el fragmento de Nginx](deploy/demo/nginx.conf.example) al dominio, incluida la expresión regular del host. Guardar una copia de la configuración anterior, insertar el fragmento en el servidor que recibe el túnel y validar con `nginx -t` antes de recargar. La portada redirige temporalmente a `/mesa-g08/`. Para retirar la demo, restaurar la configuración previa, validarla y recargar Nginx antes de desconectar la red.

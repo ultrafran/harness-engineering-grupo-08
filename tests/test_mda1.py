@@ -121,3 +121,12 @@ def test_r9_desempate_por_orden_de_alta(api, crear):
     listado = api.get("/tickets").json()
     assert listado[0]["creado"] == listado[1]["creado"]
     assert [t["id"] for t in listado] == [segundo["id"], primero["id"]]
+
+
+def test_r9_bandeja_web(api):
+    pagina = api.get("/")
+    assert pagina.status_code == 200
+    assert "Nuevo ticket" in pagina.text
+    for ruta in ("/ui/mesa.css", "/ui/mesa.js"):
+        assert f'".{ruta}"' in pagina.text
+        assert api.get(ruta).status_code == 200

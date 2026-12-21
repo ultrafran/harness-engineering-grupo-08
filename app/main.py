@@ -1,12 +1,14 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from .db import buscar, conectar, inicializar, publico
@@ -49,6 +51,15 @@ async def vida(app):
 
 
 app = FastAPI(title="Mesa de Ayuda · Grupo 8", lifespan=vida)
+
+
+ui = Path(__file__).with_name("ui")
+app.mount("/ui", StaticFiles(directory=ui), name="ui")
+
+
+@app.get("/", include_in_schema=False)
+def bandeja():
+    return FileResponse(ui / "index.html")
 
 
 @app.exception_handler(RequestValidationError)
