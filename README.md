@@ -161,3 +161,56 @@ que apunte al servicio de desarrollo. Para actualizar dependencias, ajustar los 
 
 Evidencia y decisiones de MDA-1: [validación](specs/001-tickets/validation.md),
 [plan](specs/001-tickets/plan.md) y [tareas](specs/001-tickets/tasks.md).
+
+## Ejecutar MDA-2
+
+```bash
+docker compose up --build -d api
+```
+
+El arranque aplica la migración 002 y ejecuta el seed de diez usuarios sintéticos en la tabla
+`usuarios`, que es el catálogo utilizado por la aplicación. Sus IDs son `persona-001` a
+`persona-010`; los dos últimos figuran inactivos y también pueden ser asignados o autores.
+El seed no duplica ni sobrescribe personas al reiniciar. No hay credenciales de usuario ni
+endpoints de administración del catálogo en esta fase.
+
+```bash
+# Asignar o reasignar. Reemplazar ID_TICKET por el ID devuelto al crear el ticket.
+curl -X PUT http://localhost:8000/tickets/ID_TICKET/asignacion -H 'Content-Type: application/json' -d '{"persona_id":"persona-001"}'
+# Cualquier persona existente puede responder, sin asignación previa ni coincidencia de autor.
+curl -X POST http://localhost:8000/tickets/ID_TICKET/respuestas -H 'Content-Type: application/json' -d '{"autor_id":"persona-010","texto":"Respuesta sintética"}'
+curl http://localhost:8000/tickets/ID_TICKET
+# Reejecutar el seed manualmente, con la base migrada.
+docker compose run --no-deps --rm api python -m app.seed
+# Consultar los diez usuarios sintéticos del catálogo.
+docker compose exec db psql -U mesa -d mesa -c 'SELECT id,nombre,contacto,activo FROM usuarios ORDER BY id;'
+# Aceptación completa: migración, seed, MDA-1 y MDA-2, cobertura mínima 80%.
+docker compose run --build --rm test
+```
+
+Asignar devuelve 200 y la asignación actual; responder, 201 y la respuesta registrada. El detalle
+agrega `respuestas`, ordenadas de la más antigua a la más reciente, con desempate estable. El
+listado general muestra la asignación actual y no incorpora historiales. Las respuestas son
+inmutables: un nuevo POST válido crea otra entrada aunque texto y autor coincidan; un reintento
+puede registrar un duplicado. No se permite quitar la asignación. Los rechazos no modifican datos;
+una falla de acceso al catálogo devuelve 503 en las escrituras y no impide leer el historial.
+
+La migración conserva los tickets de MDA-1. El downgrade se rechaza si hay asignaciones,
+respuestas o usuarios que se perderían; no borra datos para forzar la reversión.
+
+
+Evidencia de MDA-2: [validación](specs/002-asignar-responder/validation.md).
+
+## Organización de los tests
+
+- `tests/conftest.py`: fixtures compartidas de PostgreSQL, cliente y datos sintéticos.
+- `tests/mda1/`: tests de API, base de datos y servidor real de MDA-1.
+- `tests/mda2/`: tests y fixtures específicos de MDA-2.
+
+Ambas carpetas son paquetes para permitir nombres como `test_api.py` en cada fase sin conflictos
+de importación. La suite completa sigue ejecutándose con `docker compose run --build --rm test`.
+Para ejecutar solo MDA-1 contra la base de pruebas:
+
+```bash
+docker compose run --rm test sh -c 'alembic upgrade head && python -m app.seed && pytest -q tests/mda1'
+```

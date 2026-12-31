@@ -36,6 +36,15 @@ def test_r13_logs_servidor_real(database_url, datos, tmp_path):
             with urlopen(request, timeout=5) as response:
                 assert response.status == 201
                 ticket = json.load(response)
+            # MDA-2: probar escrituras reales del servidor con marcadores sensibles en texto.
+            for suffix, method, payload, expected in (
+                ("asignacion", "PUT", {"persona_id": "persona-009"}, 200),
+                ("respuestas", "POST", {"autor_id": "persona-010", "texto": datos["nombre"] + " " + datos["contacto"]}, 201),
+            ):
+                write = Request(base + "/tickets/" + ticket["id"] + "/" + suffix,
+                                method=method, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
+                with urlopen(write, timeout=5) as response:
+                    assert response.status == expected
             for path in ("/tickets/" + ticket["id"], "/tickets?cliente=MARCADOR_NOMBRE_RUNTIME"):
                 with urlopen(base + path, timeout=5) as response:
                     assert response.status == 200

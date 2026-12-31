@@ -1,8 +1,10 @@
 """Pruebas del cierre: requieren pytest instalado en el Python activo."""
+import importlib.util
 import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'verificar_cierre.py'
@@ -28,6 +30,19 @@ class CierreTest(unittest.TestCase):
         self.assertEqual(result.returncode == 0, expected, result.stderr.decode(errors='replace'))
         self.assertEqual('[x]' in self.backlog.read_text(encoding='utf-8'), expected)
         return result.stderr.decode(errors='replace')
+
+    def test_junit_no_cuenta_otras_fases(self):
+        spec = importlib.util.spec_from_file_location('verificador_bajo_prueba', SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        report = ET.fromstring('<testsuite>'
+            '<testcase classname="mda1.test_api" name="test_r2_otra"/>'
+            '<testcase classname="mda2.test_api" name="test_r1_local"/>'
+            '<testcase classname="mda2.test_api" name="test_r3_skip"><skipped/></testcase>'
+            '<testcase classname="mda2.test_api" name="test_r4_falla"><failure/></testcase>'
+            '</testsuite>')
+        self.assertEqual(module.criterios_aprobados(report, ('mda2.',)), {1})
+        self.assertEqual(module.criterios_aprobados(report), {1, 2})
 
     def test_sin_tests(self):
         self.verificar(None, False)

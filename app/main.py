@@ -12,7 +12,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app import tickets
-from app.schemas import Prioridad, TicketIn, TicketOut
+from app.catalogo import CatalogoIndisponible, CatalogoPostgres
+from app.schemas import AsignacionIn, AsignacionOut, Prioridad, RespuestaIn, RespuestaOut, TicketDetalle, TicketIn, TicketOut
 
 logger = logging.getLogger("mesa")
 
@@ -31,6 +32,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
 
     app = FastAPI(title="Mesa de Ayuda", lifespan=lifespan)
     app.state.engine = engine
+    app.state.catalogo = CatalogoPostgres(engine)
 
     @app.middleware("http")
     async def safe_errors(request: Request, call_next):
@@ -47,6 +49,18 @@ def create_app(database_url: str | None = None) -> FastAPI:
     async def invalid_input(request: Request, exc: RequestValidationError):
         # Ni input ni loc: una clave extra también puede contener datos personales.
         return JSONResponse(status_code=422, content={"detail": {"code": "invalid_input"}})
+
+    @app.exception_handler(CatalogoIndisponible)
+    async def catalogo_indisponible(request: Request, exc: CatalogoIndisponible):
+        return JSONResponse(status_code=503, content={"detail": {"code": "catalogo_indisponible"}})
+
+    @app.exception_handler(tickets.TicketNoExiste)
+    async def ticket_inexistente(request: Request, exc: tickets.TicketNoExiste):
+        return JSONResponse(status_code=404, content={"detail": {"code": "not_found"}})
+
+    @app.exception_handler(tickets.PersonaNoExiste)
+    async def persona_inexistente(request: Request, exc: tickets.PersonaNoExiste):
+        return JSONResponse(status_code=422, content={"detail": {"code": "persona_inexistente"}})
 
     def database_session():
         with Session(engine) as session:
@@ -70,7 +84,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
         filters = {k: v for k, v in {"estado": estado, "prioridad": prioridad, "cliente": cliente}.items() if v is not None}
         return tickets.listar(session, filters)
 
-    @app.get("/tickets/{identifier}", response_model=TicketOut)
+    @app.get("/tickets/{identifier}", response_model=TicketDetalle)
     def get_ticket(identifier: str, session: Database):
         try:
             parsed = UUID(identifier)
@@ -80,6 +94,20 @@ def create_app(database_url: str | None = None) -> FastAPI:
         if ticket is None:
             raise HTTPException(404, detail={"code": "not_found"})
         return ticket
+
+    def ticket_id(identifier: str) -> UUID:
+        try:
+            return UUID(identifier)
+        except ValueError:
+            raise HTTPException(404, detail={"code": "not_found"}) from None
+
+    @app.put("/tickets/{identifier}/asignacion", response_model=AsignacionOut)
+    def assign_ticket(identifier: str, entrada: AsignacionIn, request: Request, session: Database):
+        return tickets.asignar(session, ticket_id(identifier), entrada.persona_id, request.app.state.catalogo)
+
+    @app.post("/tickets/{identifier}/respuestas", response_model=RespuestaOut, status_code=201)
+    def answer_ticket(identifier: str, entrada: RespuestaIn, request: Request, session: Database):
+        return tickets.responder(session, ticket_id(identifier), entrada, request.app.state.catalogo)
 
     return app
 

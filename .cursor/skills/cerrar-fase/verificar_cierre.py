@@ -17,9 +17,15 @@ from pathlib import Path
 # Comando de tests. El verificador le agrega --junitxml=<archivo> al final.
 # Con Docker, por ejemplo: ['docker', 'compose', 'run', '--rm', '-v', '{tmp}:/tmp/cierre', 'api',
 # 'pytest', 'tests', '-q'] y REPORTE_EN_CONTENEDOR = '/tmp/cierre/pytest.xml'.
-COMANDO_TESTS = [sys.executable, '-m', 'pytest', 'tests', '-q']
-CARPETA_TESTS = 'tests'
-REPORTE_EN_CONTENEDOR = None  # ruta del reporte vista desde el comando, si no corre local
+USAR_COMPOSE = Path('compose.yaml').is_file()
+COMANDO_TESTS = (
+    ['docker', 'compose', 'run', '--build', '--rm', '-v', '{tmp}:/tmp/cierre', 'test',
+     'sh', '-c', 'alembic upgrade head && python -m app.seed && '
+     'pytest tests -q --cov=app --cov-report=term-missing --cov-fail-under=80 "$@"', 'pytest']
+    if USAR_COMPOSE else [sys.executable, '-m', 'pytest', 'tests', '-q']
+)
+CARPETA_TESTS = 'tests/{fase}' if USAR_COMPOSE else 'tests'
+REPORTE_EN_CONTENEDOR = '/tmp/cierre/pytest.xml' if USAR_COMPOSE else None
 
 # Un criterio es una línea que empieza con R<n> seguido de punto, dos puntos, guion o negrita:
 # «- **R1.** …», «- R1. …», «**R1. Creación:** …», «- **R1 — H4:** …», «R1. …».
@@ -45,6 +51,18 @@ def tests_por_nombre(carpeta):
     return encontrados
 
 
+def criterios_aprobados(document, prefijos=None):
+    """Solo cuentan casos aprobados de la fase; nunca los R homónimos de otra fase."""
+    passed = set()
+    for case in document.iter('testcase'):
+        if prefijos and not case.get('classname', '').startswith(prefijos):
+            continue
+        match = re.match(r'test_r(\d+)(?:_|\[|$)', case.get('name', ''), re.I)
+        if match and not any(case.find(tag) is not None for tag in ('failure', 'error', 'skipped')):
+            passed.add(int(match.group(1)))
+    return passed
+
+
 def main():
     root = Path.cwd()
     branch = subprocess.run(['git', 'branch', '--show-current'], cwd=root, text=True,
@@ -65,7 +83,12 @@ def main():
     if not numbers or len(numbers) != len(set(numbers)):
         return fail('no hay criterios R<n> válidos o hay identificadores repetidos')
     expected = {int(n) for n in numbers}
-    carpeta = root / CARPETA_TESTS
+    carpeta_relativa = CARPETA_TESTS.format(fase=key.lower().replace('-', ''))
+    carpeta = root / carpeta_relativa
+    prefijos = None
+    if USAR_COMPOSE:
+        modulo = carpeta_relativa.replace('/', '.')
+        prefijos = (modulo + '.', modulo.removeprefix('tests.') + '.')
     if not carpeta.is_dir():
         return fail(f'falta la carpeta {CARPETA_TESTS}; criterios sin test: {lista(expected)}')
     con_nombre = tests_por_nombre(carpeta) & expected
@@ -85,14 +108,11 @@ def main():
             document = ET.parse(report)
         except (ET.ParseError, OSError) as exc:
             return fail(f'reporte de pytest inválido: {exc}')
-        passed = set()
-        for case in document.iter('testcase'):
-            match = re.match(r'test_r(\d+)(?:_|\[|$)', case.get('name', ''), re.I)
-            if match and not any(case.find(tag) is not None for tag in ('failure', 'error', 'skipped')):
-                passed.add(int(match.group(1)))
+        passed = criterios_aprobados(document, prefijos)
         missing = expected - passed
         if missing:
             return fail(f'sin test aprobado: {lista(missing)}')
+    print(f'{key}: con test aprobado de esta fase: {lista(expected & passed)}')
     backlog = root / 'specs' / 'backlog.md'
     if not backlog.is_file():
         return fail('falta specs/backlog.md')

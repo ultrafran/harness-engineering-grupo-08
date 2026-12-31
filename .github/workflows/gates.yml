@@ -56,14 +56,16 @@ jobs:
         run: docker compose run --no-deps --rm test ruff check .
       - name: Tests y cobertura sobre PostgreSQL real
         run: docker compose run --rm test
+      - name: Trazabilidad específica de MDA-2
+        run: docker compose run --no-deps --rm test python -m gates.trazabilidad_fase specs/002-asignar-responder/spec.md tests/mda2
       - name: Tests de los gates y evals
         run: docker compose run --no-deps --rm test pytest -q gates/tests evals/tests
       - name: Verificar logs de PostgreSQL
         if: always()
         shell: bash
         run: |
-          docker compose --profile test logs --no-color test-db > /tmp/mda1-db.log
-          if grep -Eq 'MARCADOR_NOMBRE|MARCADOR_CONTACTO|Ana Sintética|interno 1234' /tmp/mda1-db.log; then
+          docker compose --profile test logs --no-color test-db > /tmp/mesa-db.log
+          if grep -Eq 'MARCADOR_NOMBRE|MARCADOR_CONTACTO|Ana Sintética|interno 1234|usuario[0-9]{2}@example[.]test' /tmp/mesa-db.log; then
             echo '::error::Se detectaron datos sintéticos personales en logs de PostgreSQL'
             exit 1
           fi

@@ -27,10 +27,10 @@ def engine(database_url):
 @pytest.fixture(autouse=True)
 def clean_database(engine):
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE tickets RESTART IDENTITY"))
+        connection.execute(text("TRUNCATE respuestas, tickets RESTART IDENTITY"))
     yield
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE tickets RESTART IDENTITY"))
+        connection.execute(text("TRUNCATE respuestas, tickets RESTART IDENTITY"))
 
 
 @pytest.fixture
