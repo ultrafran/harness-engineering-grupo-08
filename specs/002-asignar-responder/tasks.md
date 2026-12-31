@@ -1,6 +1,6 @@
 # MDA-2 — Tareas de asignación y respuestas
 
-Estado: pendientes de implementación. Referencias: [spec](spec.md) y [plan](plan.md).
+Estado: T01–T13 implementadas y verificadas localmente. Ver resultados y nombres efectivos de pruebas en [validation.md](validation.md). C1 resuelta: catálogo local `usuarios`, con seed idempotente de diez personas sintéticas autorizado por el equipo. Referencias: [spec](spec.md) y [plan](plan.md).
 **CRÍTICA** indica que la tarea bloquea aceptación por catálogo, integridad, preservación de datos,
 privacidad o validación. Cada tarea sigue test → ver fallar → código → volver a ejecutar. Cuando
 el comportamiento ya funciona, registrar ese verde y no fabricar un defecto. Los R de esta tabla
@@ -12,9 +12,9 @@ corresponden a MDA-2, salvo la mención explícita de privacidad heredada de MDA
 |---|---|---|---|---|
 | T01 | Migrar esquema y preservar tickets de MDA-1. | R1, R5, R7, R11–R12 | Ninguna | **CRÍTICA** |
 | T02 | Definir puerto de catálogo y proveedor sintético de aceptación. | R1, R3, R5 | Ninguna | Normal |
-| T03 | Conectar y verificar el catálogo existente. | R1, R3, R5 | T02 y contrato C1 disponible | **CRÍTICA** |
+| T03 | Conectar y verificar el catálogo existente. | R1, R3, R5 | T01, T02; C1 resuelta | **CRÍTICA** |
 | T04 | Asignar y reasignar por ID válido. | R1, R12 | T01, T02 | **CRÍTICA** |
-| T05 | Rechazar desasignación, IDs inválidos y ticket inexistente. | R2–R4, R12 | T04 | **CRÍTICA** |
+| T05 | Rechazar desasignación, IDs inválidos y ticket inexistente. | R2–R4, R12 | T04, T06 | **CRÍTICA** |
 | T06 | Registrar una respuesta válida con autor y fecha del sistema. | R5, R12 | T01, T02 | **CRÍTICA** |
 | T07 | Rechazar respuestas inválidas y fallos de catálogo sin escribir. | R3–R6, R12 | T05, T06 | **CRÍTICA** |
 | T08 | Consultar asignación e historial persistentes. | R7, R11–R12 | T04, T06 | Normal |
@@ -24,11 +24,9 @@ corresponden a MDA-2, salvo la mención explícita de privacidad heredada de MDA
 | T12 | Verificar privacidad en logs y errores de nuevas operaciones. | R3–R6, R12; constitución/R13 de MDA-1 | T07, T08, T11 | **CRÍTICA** |
 | T13 | Completar regresión, trazabilidad por fase y validación de CI. | R1–R12 | T03, T11, T12 | **CRÍTICA** |
 
-T04–T12 pueden avanzar con el proveedor sintético de T02. Eso no completa T03 ni habilita declarar
-MDA-2 terminada. No se inventan una URL ni personas de producción para suplir C1.
+T03 se verifica contra el catálogo SQL real. Los proveedores sintéticos inyectados complementan esa evidencia sin sustituirla; no hay una URL externa ni datos de producción.
 
-Los historiales previos de T04/T05 se preparan mediante fixtures sintéticos insertados directamente
-en PostgreSQL bajo el esquema de T01; no dependen de que el endpoint de respuestas de T06 esté listo.
+Las fixtures finales de aceptación crean el historial previo mediante la API y verifican snapshots con conexiones independientes. T05 requiere también la operación válida de T06 para esa preparación.
 Las pruebas de migración usan un esquema aislado para no interferir con la limpieza de aceptación.
 
 ## T01 — Migración incremental
@@ -43,15 +41,14 @@ Las pruebas de migración usan un esquema aislado para no interferir con la limp
 - **Ver fallar:** demostrar la ausencia de la interfaz o una distinción incorrecta entre ausencia e indisponibilidad. La falta inicial de un módulo solo acredita preparación; los casos de contrato deben poder ejecutar antes de considerarlos verificados.
 - **Código:** definir puerto de solo lectura y errores tipados; permitir inyección en la aplicación y preparar el proveedor determinista exclusivo de tests. No incluir administración de personas ni usar el proveedor de tests como integración real por defecto.
 
-## T03 — Adaptador real del catálogo
+## T03 — Adaptador SQL y seed del catálogo local
 
-- **Test:** una vez disponible C1, probar existencia/ausencia con IDs sintéticos de la fuente real y los fallos propios de su contrato. Si es remoto, cubrir timeout, autenticación de servicio si la requiere, respuesta inválida y cierre de conexiones; no asumir esos mecanismos si la fuente es de otro tipo.
-- **Ver fallar:** ejecutar las pruebas de contrato contra el adaptador todavía incompleto y registrar resultados. Si C1 no está disponible, mantener esta tarea pendiente; los tests del proveedor de aceptación no prueban esta integración.
-- **Código:** implementar el adaptador conforme al contrato concreto y configurar su acceso sin credenciales en el repositorio ni logs. Traducir fallos operativos a indisponibilidad, conservar IDs exactos y omitir cualquier chequeo de actividad. Documentar origen y configuración al resolver C1.
-
+- **Test:** `test_r3_catalogo_postgres_exacto` prueba existencia, ausencia, mayúsculas, espacios y persona inactiva sobre PostgreSQL real. `test_r3_catalogo_sql_indisponible_no_modifica` hace indisponible la tabla real y comprueba 503 sin cambios en ambas operaciones. `test_r1_seed_diez_usuarios_idempotente` y los tests de migración verifican diez IDs estables, inactivos admitidos y ausencia de duplicados o sobrescritura.
+- **Ver fallar:** las rutas iniciales estaban ausentes. La primera suite de integración detectó además un conteo incorrecto del seed (`-1` del driver): se corrigió contando los IDs devueltos por INSERT. Las pruebas no presentan un proveedor en memoria como evidencia de la integración real.
+- **Código:** tabla `usuarios` creada en revisión 002, `CatalogoPostgres` de solo lectura y seed posterior a la migración, con `ON CONFLICT DO NOTHING`. El adaptador no controla actividad ni requiere otra configuración que `DATABASE_URL`; los errores se sanitizan y las lecturas históricas no consultan el catálogo.
 ## T04 — Asignación y reasignación
 
-- **Test:** en `tests/mda2/test_asignacion.py`, escribir `test_r1_asignar_y_reasignar`, `test_r1_persona_inactiva`, `test_r1_reasignacion_mismo_id` y `test_r12_asignacion_preserva_campos`; comparar respuesta, fila desde otra conexión e historial previo.
+- **Test:** en `tests/mda2/test_api.py`, escribir `test_r1_asignar_y_reasignar`, `test_r1_persona_inactiva`, `test_r1_reasignacion_mismo_id` y `test_r12_asignacion_preserva_campos`; comparar respuesta, fila desde otra conexión e historial previo.
 - **Ver fallar:** observar ruta ausente, rechazo por el antiguo check, omisión de asignación en la salida o modificación indebida de otros campos.
 - **Código:** implementar entrada estricta y PUT de asignación, consulta de existencia, lock por ticket y actualización solo de `asignado` dentro de una transacción. Devolver 200 después del commit y admitir asignado nullable de texto en los esquemas de salida de creación/listado/detalle.
 
@@ -63,7 +60,7 @@ Las pruebas de migración usan un esquema aislado para no interferir con la limp
 
 ## T06 — Registro válido de respuesta
 
-- **Test:** en `tests/mda2/test_respuestas.py`, `test_r5_registra_texto_autor_y_fecha`, `test_r5_autor_distinto_o_sin_asignacion` y `test_r12_respuesta_preserva_ticket`; incluir autor inactivo y texto con espacios, saltos y Unicode. Comparar persistencia desde otra conexión y comprobar que el timestamp del sistema cae entre los límites de la solicitud.
+- **Test:** en `tests/mda2/test_api.py`, `test_r5_registra_texto_autor_y_fecha`, `test_r5_autor_distinto_o_sin_asignacion` y `test_r12_respuesta_preserva_ticket`; incluir autor inactivo y texto con espacios, saltos y Unicode. Comparar persistencia desde otra conexión y comprobar que el timestamp del sistema cae entre los límites de la solicitud.
 - **Ver fallar:** observar operación ausente, pérdida del texto original, rechazo por asignación/actividad o cambios en la asignación y campos protegidos.
 - **Código:** agregar esquema de entrada/salida y POST de respuestas, validación de existencia de autor, lock del ticket e inserción con ID, fecha UTC y secuencia del sistema; confirmar antes de devolver 201. La asignación existente no se modifica.
 
@@ -75,7 +72,7 @@ Las pruebas de migración usan un esquema aislado para no interferir con la limp
 
 ## T08 — Consulta y compatibilidad
 
-- **Test:** en `tests/mda2/test_consulta.py`, `test_r7_detalle_completo_sin_paginar`, `test_r7_persiste_entre_instancias`, `test_r7_lectura_independiente_del_catalogo`, `test_r11_ticket_sin_asignacion_ni_respuestas` y `test_r12_listado_muestra_asignacion_actual`. Incluir varios tickets para probar que los historiales no se mezclan y un ticket previo a la migración.
+- **Test:** en `tests/mda2/test_api.py`, `test_r7_detalle_completo_sin_paginar`, `test_r7_persiste_entre_instancias`, `test_r7_lectura_independiente_del_catalogo`, `test_r11_ticket_sin_asignacion_ni_respuestas` y `test_r12_listado_muestra_asignacion_actual`. Incluir varios tickets para probar que los historiales no se mezclan y un ticket previo a la migración.
 - **Ver fallar:** observar detalle incompleto, consulta acoplada al catálogo, historial de otro ticket, paginación o campo de asignación desactualizado en listado. Cerrar el pool inicial y consultar desde una aplicación nueva.
 - **Código:** separar resumen y detalle, consultar respuestas solo del ticket pedido y devolver todas sus entradas. Crear/listar conserva su contrato sin agregar historial; detalle sin respuestas devuelve `[]`. Ajustar expectativas extendidas de MDA-1 sin debilitar su creación ni filtros.
 
@@ -106,5 +103,5 @@ Las pruebas de migración usan un esquema aislado para no interferir con la limp
 ## T13 — Aceptación y CI
 
 - **Test:** ejecutar `tests/mda2/` y la regresión completa en Compose; comprobar R1–R12 por fase, cobertura de aplicación ≥80%, migración limpia/incremental, lint, eval de spec y tests de gates/evals. Verificar la propagación de salida no cero por test fallido o cobertura insuficiente.
-- **Ver fallar:** registrar carencias reales de integración, regresión o cobertura; no reducir umbrales ni contar tests R de otra fase como cobertura de MDA-2. La ausencia de C1 deja la integración pendiente aunque la suite con proveedor sintético sea verde.
+- **Ver fallar:** registrar carencias reales de integración, regresión o cobertura; no reducir umbrales ni contar tests R de otra fase como cobertura de MDA-2. C1 se verifica con el adaptador SQL real y el seed autorizado; la suite con proveedor inyectado no sustituye esa evidencia.
 - **Código:** ajustar comandos/fixtures/CI solo cuando la nueva suite lo requiera, mantener ejecución contra PostgreSQL real y sumar los marcadores de privacidad nuevos al chequeo de logs. Documentar evidencia en `validation.md`, incluido el resultado del adaptador real. No cambiar el spec, cerrar la fase ni marcar el backlog desde estas tareas de planificación.

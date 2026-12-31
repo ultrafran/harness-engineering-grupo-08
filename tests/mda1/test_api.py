@@ -109,7 +109,7 @@ def test_r6_conserva_texto_original(client, datos):
         datos[field] = f"  áé 漢字\n{field}  "
     ticket = crear(client, datos)
     assert {key: ticket[key] for key in datos} == datos
-    assert client.get(f"/tickets/{ticket['id']}").json() == ticket
+    assert client.get(f"/tickets/{ticket['id']}").json() == {**ticket, "respuestas": []}
 
 
 def test_r6_contacto_sin_validar_formato(client, datos):
@@ -124,7 +124,7 @@ def test_r7_persistencia_entre_instancias(client, database_url, datos):
     with TestClient(create_app(database_url)) as other:
         response = other.get(f"/tickets/{ticket['id']}")
         assert response.status_code == 200
-        assert response.json() == ticket
+        assert response.json() == {**ticket, "respuestas": []}
 
 
 @pytest.mark.parametrize("identifier", ["no-existe", str(uuid4())])
@@ -229,5 +229,3 @@ def test_r13_error_interno_sin_datos(client, datos, engine, caplog):
             connection.execute(text("DROP FUNCTION reject_commit()"))
     # El rollback no deja inutilizable la siguiente operación.
     crear(client, datos)
-
-

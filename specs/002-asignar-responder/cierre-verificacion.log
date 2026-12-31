@@ -1,0 +1,78 @@
+ Container harness-engineering-grupo-08-test-db-1 Running
+ Image harness-engineering-grupo-08-test Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 581B 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 418B 0.1s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 2.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 134B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 2.81kB 0.1s done
+#5 DONE 0.1s
+
+#6 [1/5] FROM docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
+#6 resolve docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 0.1s done
+#6 DONE 0.1s
+
+#7 [2/5] WORKDIR /srv
+#7 CACHED
+
+#8 [3/5] COPY requirements*.txt requirements.lock ./
+#8 CACHED
+
+#9 [4/5] RUN pip install --no-cache-dir -r requirements-dev.txt -c requirements.lock
+#9 CACHED
+
+#10 [5/5] COPY . .
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers done
+#11 exporting manifest sha256:d0647d3d1413a373e8c4713932f676586800b1704b66ddd8acdd16c6cd2022cc done
+#11 exporting config sha256:359349edd7347e4e8fc8e1707dad868609cc9ac3187463f2d8ad4e171b409f64 done
+#11 exporting attestation manifest sha256:933e8a3953fdd578319397e6d2cc4e072c02261d48637d6c9a628c9189e9c64b
+#11 exporting attestation manifest sha256:933e8a3953fdd578319397e6d2cc4e072c02261d48637d6c9a628c9189e9c64b 0.1s done
+#11 exporting manifest list sha256:8aeca5e0fc2a412c7971470d1f3179990f9f868040cdb2db0777f1eabcb29af2 0.0s done
+#11 naming to docker.io/library/harness-engineering-grupo-08-test:latest
+#11 naming to docker.io/library/harness-engineering-grupo-08-test:latest done
+#11 unpacking to docker.io/library/harness-engineering-grupo-08-test:latest 0.0s done
+#11 DONE 0.3s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+ Image harness-engineering-grupo-08-test Built
+ Container harness-engineering-grupo-08-test-db-1 Waiting
+ Container harness-engineering-grupo-08-test-db-1 Healthy
+ Container harness-engineering-grupo-08-test-run-83f4f4e7e655 Creating
+ Container harness-engineering-grupo-08-test-run-83f4f4e7e655 Created
+Seed de usuarios completado: 0 nuevos
+........................................................................ [ 38%]
+........................................................................ [ 77%]
+..........................................                               [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name              Stmts   Miss  Cover   Missing
+-----------------------------------------------
+app/__init__.py       0      0   100%
+app/catalogo.py      16      0   100%
+app/main.py          82      0   100%
+app/models.py        36      0   100%
+app/schemas.py       47      0   100%
+app/seed.py          24      1    96%   40
+app/tickets.py       55      1    98%   60
+-----------------------------------------------
+TOTAL               260      2    99%
+Required test coverage of 80% reached. Total coverage: 99.23%
+186 passed in 62.34s (0:01:02)
+MDA-2: con test aprobado de esta fase: R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12
+MDA-2: pytest aprobado y un test aprobado por criterio; backlog marcado. Revisar los tests antes del PR.

@@ -1,4 +1,5 @@
 """Contratos públicos; los valores originales no se normalizan."""
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -39,4 +40,31 @@ class TicketOut(BaseModel):
     descripcion: str
     estado: Literal["abierto"]
     nivel: Literal[1]
-    asignado: None
+    asignado: str | None
+
+
+class AsignacionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    persona_id: Texto
+
+
+class AsignacionOut(BaseModel):
+    asignado: str
+
+
+class RespuestaIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    autor_id: Texto
+    texto: Texto
+
+
+class RespuestaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    texto: str
+    autor_id: str
+    registrada_en: datetime
+
+
+class TicketDetalle(TicketOut):
+    respuestas: list[RespuestaOut]
